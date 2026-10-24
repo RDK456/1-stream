@@ -5,6 +5,36 @@ A Windows desktop media player that streams from **plugins you install yourself*
 
 Based on [CloudStream](https://github.com/recloudstream/cloudstream) (GPL-3.0). See [NOTICE](NOTICE).
 
+![Home](docs/screenshots/home.png)
+
+## Screenshots
+
+| Title page | Player settings |
+|---|---|
+| ![Title page with Play, Add to library and Download](docs/screenshots/details.png) | ![Playback settings: speed, source, audio](docs/screenshots/player-settings.png) |
+| **Plugins** | **Keyboard shortcuts** (`H` in the player) |
+| ![Installed plugins, repositories and Discover plugins](docs/screenshots/plugins.png) | ![Player keyboard shortcuts overlay](docs/screenshots/player-shortcuts.png) |
+
+<details>
+<summary>Narrow window (420 px)</summary>
+
+![Search at 420x640](docs/screenshots/narrow-search.png)
+
+</details>
+
+Screenshots are rendered by the UI tests (`gradle :desktopApp:jvmTest`, output in `build/ui-shots`) using the bundled
+Blender open-movie demo plugin.
+
+## At a glance
+
+| | |
+|---|---|
+| Platform | Windows 10/11 x64 (MSI or Setup .exe, VLC bundled) |
+| Built with | Kotlin, Compose Multiplatform for Desktop, libVLC (vlcj) |
+| Content | None built in; you add plugin repositories |
+| Plugins | JVM jars, plus Android `.cs3` converted on install (best effort) |
+| Updates | Delta patches for the app, auto-update every 6 h for plugins |
+
 ## Features
 
 - Netflix-style interface: top navigation, billboard, poster rows with hover-grow; scales and scrolls at any window size (down to 420 px wide)
