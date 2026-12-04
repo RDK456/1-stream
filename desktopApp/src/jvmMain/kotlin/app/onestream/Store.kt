@@ -54,8 +54,16 @@ data class DlSub(val lang: String, val url: String, val headers: Map<String, Str
 @Serializable
 data class InstalledFrom(val repo: String, val version: Int)
 
+/** The library and history of a profile that is not the active one. */
+@Serializable
+data class ProfileData(val bookmarks: List<Bookmark> = emptyList(), val history: List<HistoryEntry> = emptyList())
+
+const val DEFAULT_PROFILE = "Main"
+
 @Serializable
 data class StoreData(
+    val profile: String = DEFAULT_PROFILE,
+    val otherProfiles: Map<String, ProfileData> = emptyMap(),
     val downloads: List<DownloadRecord> = emptyList(),
     val repos: List<String> = emptyList(),
     /** Stremio addon manifest URLs. */
@@ -115,6 +123,38 @@ class Store(private val file: File) {
     fun isApproved(jar: File) = _data.value.approvedPlugins[jar.name]?.equals(app.onestream.update.Updater.sha256(jar), ignoreCase = true) == true
 
     fun setFilter(key: String, value: String?) = update { it.copy(filters = if (value == null) it.filters - key else it.filters + (key to value)) }
+
+    /** Makes [name] the active profile, creating it if new. Plugins and settings are shared by all profiles. */
+    fun switchProfile(name: String) = update { d ->
+        val n = name.trim().take(30)
+        if (n.isEmpty() || n == d.profile) return@update d
+        val next = d.otherProfiles[n] ?: ProfileData()
+        d.copy(
+            profile = n, bookmarks = next.bookmarks, history = next.history,
+            otherProfiles = d.otherProfiles - n + (d.profile to ProfileData(d.bookmarks, d.history)),
+        )
+    }
+
+    fun deleteProfile(name: String) = update { it.copy(otherProfiles = it.otherProfiles - name) }
+
+    fun exportTo(target: File) = target.writeText(json.encodeToString(StoreData.serializer(), _data.value))
+
+    /**
+     * Restores library, history, profiles, repositories, addons and filters from a backup. Plugin approvals, install sources
+     * and the update feed are deliberately not taken: a doctored backup file must not be able to make code run.
+     * Throws, changing nothing, if the file is not a backup.
+     */
+    fun importFrom(source: File) {
+        val text = source.readText()
+        require("\"bookmarks\"" in text && "\"history\"" in text) { "Not a 1-stream backup file" }
+        val b = json.decodeFromString<StoreData>(text)
+        update {
+            it.copy(
+                profile = b.profile, otherProfiles = b.otherProfiles, bookmarks = b.bookmarks, history = b.history,
+                repos = (it.repos + b.repos).distinct(), addons = (it.addons + b.addons).distinct(), filters = b.filters,
+            )
+        }
+    }
 
     fun addRepo(url: String) = update { if (url in it.repos) it else it.copy(repos = it.repos + url) }
     fun addAddon(url: String) = update { if (url in it.addons) it else it.copy(addons = it.addons + url) }

@@ -10,6 +10,23 @@ class StoreTest {
     private fun tmp() = File.createTempFile("store", ".json").also { it.delete() }
 
     @Test
+    fun profilesAreSeparateAndRestoreNeverTakesApprovals() {
+        val s = Store(tmp())
+        s.toggleBookmark(Bookmark("A", "u1", "P"))
+        s.switchProfile("Kid")
+        assertTrue(s.data.value.bookmarks.isEmpty())
+        s.switchProfile(DEFAULT_PROFILE)
+        assertEquals("u1", s.data.value.bookmarks.single().url)
+        s.approvePlugin("evil.jar", "abc")
+        s.setUpdateUrl("https://evil.example/update.json")
+        val backup = tmp().also { s.exportTo(it) }
+        val fresh = Store(tmp()).apply { importFrom(backup) }.data.value
+        assertEquals("u1", fresh.bookmarks.single().url)
+        assertTrue(fresh.approvedPlugins.isEmpty())
+        assertEquals("", fresh.updateUrl)
+    }
+
+    @Test
     fun roundTripsAcrossInstances() {
         val f = tmp()
         Store(f).apply {

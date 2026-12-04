@@ -35,6 +35,7 @@ import kotlin.system.exitProcess
 @Composable
 fun AboutScreen(app: AppState) {
     val data by app.store.data.collectAsState()
+    var confirmDelete by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(LocalSide.current), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.enter(0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             BrandMark(64.dp)
@@ -54,6 +55,45 @@ fun AboutScreen(app: AppState) {
                     colors = SwitchDefaults.colors(checkedTrackColor = Brand.Accent, checkedThumbColor = Brand.Ink),
                 )
             }
+        }
+        Plate(Modifier.enter(2), title = "Profiles") {
+            Text("Each profile has its own library and history. Active: ${data.profile}", color = Brand.Muted, style = MaterialTheme.typography.bodySmall)
+            data.otherProfiles.keys.sorted().forEach { p ->
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(p, Modifier.weight(1f))
+                    GhostButton("Switch", { app.store.switchProfile(p) })
+                    GhostButton("Delete", { confirmDelete = p })
+                }
+            }
+            confirmDelete?.let { p ->
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Delete $p with its library and history?", Modifier.weight(1f), color = MaterialTheme.colorScheme.error)
+                    GhostButton("Yes, delete", { app.store.deleteProfile(p); confirmDelete = null })
+                    GhostButton("Keep", { confirmDelete = null })
+                }
+            }
+            var newProfile by remember { mutableStateOf("") }
+            Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.weight(1f)) { SearchField(newProfile, { newProfile = it }, "New profile name") }
+                GradientButton("Create", { app.store.switchProfile(newProfile); newProfile = "" })
+            }
+        }
+        Plate(Modifier.enter(2), title = "Backup") {
+            var note by remember { mutableStateOf<String?>(null) }
+            Text("The file holds your library, history, profiles, repositories and addon links (which may contain access keys).", color = Brand.Muted, style = MaterialTheme.typography.bodySmall)
+            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GhostButton("Save backup", {
+                    pickFile(java.awt.FileDialog.SAVE)?.let { f ->
+                        note = runCatching { app.store.exportTo(f); "Saved to $f" }.getOrElse { "Could not save: ${it.message}" }
+                    }
+                })
+                GhostButton("Restore backup", {
+                    pickFile(java.awt.FileDialog.LOAD)?.let { f ->
+                        note = runCatching { app.store.importFrom(f); app.loadAddons(); "Restored" }.getOrElse { "Could not restore: ${it.message}" }
+                    }
+                })
+            }
+            note?.let { Text(it, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall) }
         }
         Plate(Modifier.enter(2), title = "Updates") {
             val st = app.updates.status
@@ -130,4 +170,12 @@ fun AboutScreen(app: AppState) {
             )
         }
     }
+}
+
+/** The native file picker; null when cancelled. */
+private fun pickFile(mode: Int): java.io.File? {
+    val d = java.awt.FileDialog(null as java.awt.Frame?, "1-stream backup", mode)
+    if (mode == java.awt.FileDialog.SAVE) d.file = "1-stream-backup.json"
+    d.isVisible = true
+    return d.file?.let { java.io.File(d.directory, it) }
 }

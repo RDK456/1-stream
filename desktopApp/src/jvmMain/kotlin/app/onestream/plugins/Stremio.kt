@@ -139,8 +139,17 @@ class StremioAddon(val url: String, manifestJson: String, private val fetch: (St
             .filter { it.serves("stream", type, id) }
         val links = coroutineScope { addons.map { a -> async { runCatching { a.streams(type, id) }.getOrDefault(emptyList()) } }.awaitAll().flatten() }
         links.forEach(callback)
+        APIHolder.allProviders.withLock { APIHolder.allProviders.filterIsInstance<StremioAddon>() }
+            .filter { it.serves("subtitles", type, id) }
+            .forEach { a -> runCatching { a.subtitles(type, id) }.getOrDefault(emptyList()).forEach(subtitleCallback) }
         return links.isNotEmpty()
     }
+
+    private suspend fun subtitles(type: String, id: String): List<SubtitleFile> =
+        json("subtitles/${enc(type)}/${enc(id)}.json").objects("subtitles").mapNotNull { s ->
+            val link = s.str("url")?.takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) } ?: return@mapNotNull null
+            newSubtitleFile(s.str("lang") ?: "Subtitle", link)
+        }
 
     private suspend fun streams(type: String, id: String): List<ExtractorLink> =
         json("stream/${enc(type)}/${enc(id)}.json").objects("streams").mapNotNull { s ->
