@@ -76,7 +76,7 @@ fun DownloadDialog(app: AppState, s: Screen.Details, item: PlayItem, title: Stri
                             .pointerHoverIcon(PointerIcon.Hand).padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text(Downloader.qualityLabel(l.quality), color = Brand.Red, fontWeight = FontWeight.Bold)
+                        Text(Downloader.qualityLabel(l.quality), color = Brand.Accent, fontWeight = FontWeight.Bold)
                         Text(l.name.ifBlank { l.source }, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (l.type == ExtractorLinkType.M3U8) Chip("HLS")
                     }

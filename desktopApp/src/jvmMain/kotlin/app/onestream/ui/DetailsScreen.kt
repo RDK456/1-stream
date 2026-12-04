@@ -204,7 +204,7 @@ private fun DetailsContent(app: AppState, s: Screen.Details, r: LoadResponse) {
                             Modifier.clickable(enabled = seasons.size > 1) { open = true }.pointerHoverIcon(PointerIcon.Hand),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Box(Modifier.width(3.dp).height(36.dp).background(Brand.Red))
+                            Box(Modifier.width(3.dp).height(36.dp).background(Brand.Accent))
                             Column(Modifier.padding(start = 10.dp)) {
                                 Row {
                                     Text(if (season != null) "Season $season" else "Episodes", fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -230,7 +230,7 @@ private fun DetailsContent(app: AppState, s: Screen.Details, r: LoadResponse) {
             item {
                 Column(Modifier.padding(top = 8.dp)) {
                     Row(Modifier.padding(horizontal = side), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.width(3.dp).height(36.dp).background(Brand.Red))
+                        Box(Modifier.width(3.dp).height(36.dp).background(Brand.Accent))
                         Column(Modifier.padding(start = 10.dp)) {
                             Text("Cast", fontSize = 22.sp, fontWeight = FontWeight.Bold)
                             Text("The cast behind this title", style = MaterialTheme.typography.labelMedium, color = Brand.Muted)
@@ -277,7 +277,7 @@ private fun EpisodeCard(ep: PlayItem, progress: Float?, onDownload: () -> Unit, 
             ep.description?.let { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = Brand.Muted) }
         }
         if (progress != null) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color(0xFF5A5A5A))) {
-            Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(3.dp).background(Brand.Red))
+            Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(3.dp).background(Brand.Accent))
         }
     }
 }

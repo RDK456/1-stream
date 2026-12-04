@@ -84,7 +84,7 @@ private fun HistoryRow(app: AppState, h: HistoryEntry, index: Int) {
     ) {
         Box(Modifier.size(width = 56.dp, height = 84.dp).clip(RoundedCornerShape(4.dp)).background(Brand.PanelHi), contentAlignment = Alignment.Center) {
             if (h.posterUrl != null) AsyncImage(h.posterUrl, h.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else Text(h.name.take(1).uppercase(), color = Brand.Red, fontWeight = FontWeight.Bold)
+            else Text(h.name.take(1).uppercase(), color = Brand.Accent, fontWeight = FontWeight.Bold)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(h.name, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)

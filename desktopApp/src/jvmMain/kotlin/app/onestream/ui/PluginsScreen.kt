@@ -114,10 +114,17 @@ fun PluginsScreen(app: AppState) {
                 }
                 if (app.installed.isEmpty()) Text("No plugins installed. Add a repository below, or drop a plugin .jar into the folder.", color = Brand.Muted)
                 app.installed.forEachIndexed { i, p ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // One rounded card per plugin: status dot, name with a muted version, provider line, action on the right
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp)).background(Brand.Well).padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
                         StatusDot(p.ok)
-                        Column(Modifier.weight(1f)) {
-                            Text("${p.displayName}  v${p.manifest?.version ?: "?"}", fontWeight = FontWeight.Medium)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                                Text(p.displayName, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                                Text("v${p.manifest?.version ?: "?"}", color = Brand.Muted, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 1.dp))
+                            }
                             if (p.ok) Text("Providers: " + p.providers.joinToString().ifBlank { "none" }, color = Brand.Muted, style = MaterialTheme.typography.bodySmall)
                             else Text("Disabled: ${p.error}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                         }
@@ -140,7 +147,7 @@ fun PluginsScreen(app: AppState) {
                         BasicTextField(
                             newRepo, { newRepo = it; addError = null }, Modifier.fillMaxWidth(), singleLine = true,
                             textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp),
-                            cursorBrush = SolidColor(Brand.Red),
+                            cursorBrush = SolidColor(Brand.Accent),
                         )
                     }
                     GradientButton("Add", ::addRepo)
@@ -187,7 +194,7 @@ fun PluginsScreen(app: AppState) {
                         color = Brand.Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 6.dp),
                     )
                     if (sc != null) androidx.compose.material3.LinearProgressIndicator(
-                        progress = { if (sc.total == 0) 0f else sc.done.toFloat() / sc.total }, color = Brand.Red, trackColor = Brand.Line,
+                        progress = { if (sc.total == 0) 0f else sc.done.toFloat() / sc.total }, color = Brand.Accent, trackColor = Brand.Line,
                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     )
                     SearchField(query, { query = it; limit = 40 }, "Search plugins by name")
@@ -279,7 +286,7 @@ private fun PluginRow(p: RepoPlugin, repoName: String?, have: InstalledPlugin?, 
         Column(Modifier.weight(1f)) {
             Text("${p.name}  v${p.version}", fontWeight = FontWeight.Medium)
             val meta = listOfNotNull(p.language?.let(::langName), p.types.filter { it != "NSFW" }.take(3).joinToString(", ").ifBlank { null }, if ("NSFW" in p.types) "18+" else null, repoName)
-            if (meta.isNotEmpty()) Text(meta.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = Brand.Red)
+            if (meta.isNotEmpty()) Text(meta.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = Brand.Accent)
             p.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Brand.Muted, maxLines = 2) }
             if (blockedReason != null) Text("Can't run on desktop: $blockedReason", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             else if (p.android) Text("Android plugin, converted on install (best effort)", style = MaterialTheme.typography.bodySmall, color = Brand.Amber)
@@ -305,7 +312,7 @@ internal fun SearchField(value: String, onChange: (String) -> Unit, hint: String
         if (value.isEmpty()) Text(hint, color = Brand.Muted)
         BasicTextField(
             value, onChange, Modifier.fillMaxWidth(), singleLine = true,
-            textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp), cursorBrush = SolidColor(Brand.Red),
+            textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp), cursorBrush = SolidColor(Brand.Accent),
         )
     }
 }

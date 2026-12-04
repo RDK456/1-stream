@@ -64,14 +64,14 @@ fun LibraryScreen(app: AppState) {
             Box {
                 PosterCard(
                     b.name, b.posterUrl, subtitle = b.apiName, index = i,
-                    modifier = if (on) Modifier.border(2.dp, Brand.Red, RoundedCornerShape(6.dp)) else Modifier,
+                    modifier = if (on) Modifier.border(2.dp, Brand.Accent, RoundedCornerShape(6.dp)) else Modifier,
                 ) {
                     if (editing) selected = if (on) selected - key(b) else selected + key(b)
                     else app.push(Screen.Details(b.apiName, b.url))
                 }
                 if (editing) Box(
                     Modifier.align(Alignment.TopEnd).padding(10.dp).size(24.dp).clip(CircleShape)
-                        .background(if (on) Brand.Red else Brand.Ink.copy(alpha = 0.7f)).border(1.dp, Brand.Line, CircleShape),
+                        .background(if (on) Brand.Accent else Brand.Ink.copy(alpha = 0.7f)).border(1.dp, Brand.Line, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) { if (on) Text("✓", color = Color(0xFF05080C), fontWeight = FontWeight.Bold) }
             }

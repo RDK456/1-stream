@@ -17,7 +17,11 @@ object Brand {
     val Rose = Color(0xFFFF5A5F)
 
     /** App background. */
-    val Ink = Color(0xFF141414)
+    val Ink = Color(0xFF0B0B0B)
+    /** Side rail, a touch lighter than the page like Anilili's. */
+    val Rail = Color(0xFF111111)
+    /** Neutral highlight for progress, toggles and selection (Anilili is monochrome). */
+    val Accent = Color(0xFFEDEDED)
     /** Cards and dialogs. */
     val Panel = Color(0xFF1C1C1C)
     val PanelHi = Color(0xFF2B2B2B)

@@ -69,8 +69,8 @@ private fun JobRow(app: AppState, j: DownloadJob) {
                     }
                     Text("${j.label} · $detail", style = MaterialTheme.typography.bodySmall, color = Brand.Muted)
                     val bar = Modifier.fillMaxWidth().padding(top = 4.dp)
-                    if (j.total > 0) LinearProgressIndicator(progress = { j.progress }, color = Brand.Red, trackColor = Brand.Line, modifier = bar)
-                    else LinearProgressIndicator(color = Brand.Red, trackColor = Brand.Line, modifier = bar)
+                    if (j.total > 0) LinearProgressIndicator(progress = { j.progress }, color = Brand.Accent, trackColor = Brand.Line, modifier = bar)
+                    else LinearProgressIndicator(color = Brand.Accent, trackColor = Brand.Line, modifier = bar)
                 }
             }
             if (j.state == DlState.Failed) GradientButton("Retry", { app.downloader.retry(j) })

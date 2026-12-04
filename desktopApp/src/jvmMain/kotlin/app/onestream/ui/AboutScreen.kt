@@ -51,7 +51,7 @@ fun AboutScreen(app: AppState) {
                 }
                 Switch(
                     data.reduceMotion, { app.store.setReduceMotion(it) },
-                    colors = SwitchDefaults.colors(checkedTrackColor = Brand.Red, checkedThumbColor = Brand.Ink),
+                    colors = SwitchDefaults.colors(checkedTrackColor = Brand.Accent, checkedThumbColor = Brand.Ink),
                 )
             }
         }
@@ -98,7 +98,7 @@ fun AboutScreen(app: AppState) {
                 feedError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)) }
             }
             if (st is UpdateStatus.Downloading) androidx.compose.material3.LinearProgressIndicator(
-                progress = { st.progress }, color = Brand.Red, trackColor = Brand.Line, modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                progress = { st.progress }, color = Brand.Accent, trackColor = Brand.Line, modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
             )
             Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -107,7 +107,7 @@ fun AboutScreen(app: AppState) {
                 }
                 Switch(
                     data.autoUpdate, { app.store.setAutoUpdate(it) },
-                    colors = SwitchDefaults.colors(checkedTrackColor = Brand.Red, checkedThumbColor = Brand.Ink),
+                    colors = SwitchDefaults.colors(checkedTrackColor = Brand.Accent, checkedThumbColor = Brand.Ink),
                 )
             }
         }

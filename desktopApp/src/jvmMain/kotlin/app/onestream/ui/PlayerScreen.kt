@@ -409,7 +409,7 @@ private fun Playback(app: AppState, s: Screen.Play, windowState: WindowState, pl
                             player.rate.toString().removeSuffix(".0") + "×", color = Color.White, fontWeight = FontWeight.Bold,
                             modifier = Modifier.clip(RoundedCornerShape(4.dp)).clickable { player.changeSpeed(1f); say("Speed normal") }.pointerHoverIcon(PointerIcon.Hand).padding(8.dp),
                         )
-                        IconBtn({ panelOpen = !panelOpen }, 44.dp) { Glyph(IconKind.Settings, if (panelOpen) Brand.Red else Color.White, 28.dp) }
+                        IconBtn({ panelOpen = !panelOpen }, 44.dp) { Glyph(IconKind.Settings, if (panelOpen) Brand.Accent else Color.White, 28.dp) }
                         IconBtn(::fullscreen, 44.dp) { Glyph(if (app.fullscreen) IconKind.FullscreenExit else IconKind.Fullscreen, Color.White, 28.dp) }
                     }
                 }
@@ -498,8 +498,8 @@ private fun Scrubber(fraction: Float, enabled: Boolean, smooth: Boolean, modifie
     ) {
         val h = (4 + 3 * hover).dp
         Box(Modifier.fillMaxWidth().height(h).background(Color.White.copy(alpha = 0.3f)))
-        Box(Modifier.fillMaxWidth(f).height(h).background(Brand.Red))
-        if (enabled) Box(Modifier.offset { IntOffset((f * w - 7.dp.toPx()).roundToInt().coerceAtLeast(0), 0) }.size(14.dp).clip(CircleShape).background(Brand.Red))
+        Box(Modifier.fillMaxWidth(f).height(h).background(Brand.Accent))
+        if (enabled) Box(Modifier.offset { IntOffset((f * w - 7.dp.toPx()).roundToInt().coerceAtLeast(0), 0) }.size(14.dp).clip(CircleShape).background(Brand.Accent))
     }
 }
 

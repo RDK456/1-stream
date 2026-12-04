@@ -35,6 +35,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -143,13 +147,17 @@ fun SearchScreen(app: AppState) {
 
     Column(Modifier.fillMaxSize()) {
         val active = listOfNotNull(langFilter, typeFilter).size + if (selected > 0) 1 else 0
-        Row(Modifier.fillMaxWidth().padding(horizontal = side, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.weight(1f)) { SearchBar(query, { query = it }, ::runSearch) }
-            GhostButton("Paste link", { showScrape = true })
-            GhostButton(if (active > 0) "Filters ($active)" else "Filters", { showFilters = !showFilters })
+        // Wide windows tuck the bar away until the rail's search icon opens it, like Anilili
+        val barShown = LocalCompact.current || app.searchOpen || searched
+        androidx.compose.animation.AnimatedVisibility(barShown, enter = androidx.compose.animation.expandVertically() + fadeIn(), exit = androidx.compose.animation.shrinkVertically() + fadeOut()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = side, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.weight(1f)) { SearchBar(query, { query = it }, ::runSearch, app.searchOpen) }
+                if (!LocalCompact.current) GhostButton("Paste link", { showScrape = true })
+                GhostButton(if (active > 0) "Filters ($active)" else "Filters", { showFilters = !showFilters })
+            }
         }
         // The filter panel scrolls on its own so a short window can still reach the results below it
-        if (showFilters) Column(Modifier.padding(horizontal = side).padding(bottom = 6.dp).heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
+        if (barShown && showFilters) Column(Modifier.padding(horizontal = side).padding(bottom = 6.dp).heightIn(max = 220.dp).verticalScroll(rememberScrollState())) {
             val langs = providers.groupingBy { it.lang }.eachCount().entries.sortedByDescending { it.value }.map { FilterOption(it.key, langName(it.key) + " ${it.value}") }
             val types = providers.flatMap { it.supportedTypes }.groupingBy { it.name }.eachCount().entries.sortedByDescending { it.value }
                 .map { FilterOption(it.key, (if (it.key == "NSFW") "NSFW 18+" else it.key) + " ${it.value}") }
@@ -187,8 +195,10 @@ private fun EmptyHome(app: AppState) {
 }
 
 @Composable
-private fun SearchBar(value: String, onChange: (String) -> Unit, onSearch: () -> Unit) {
+private fun SearchBar(value: String, onChange: (String) -> Unit, onSearch: () -> Unit, autoFocus: Boolean = false) {
     val src = remember { MutableInteractionSource() }
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(autoFocus) { if (autoFocus) runCatching { focus.requestFocus() } }
     val hover by src.hoverAmount()
     val shape = RoundedCornerShape(4.dp)
     Row(
@@ -202,7 +212,7 @@ private fun SearchBar(value: String, onChange: (String) -> Unit, onSearch: () ->
         Box(Modifier.weight(1f)) {
             if (value.isEmpty()) Text("Titles, people, genres", color = Brand.Muted, maxLines = 1)
             BasicTextField(
-                value, onChange, Modifier.fillMaxWidth().onKeyEvent { e ->
+                value, onChange, Modifier.fillMaxWidth().focusRequester(focus).onKeyEvent { e ->
                     if (e.type == KeyEventType.KeyDown && e.key == Key.Enter) { onSearch(); true } else false
                 },
                 singleLine = true, interactionSource = src,
@@ -354,13 +364,13 @@ private fun PosterShelf(title: String, tag: String?, onAll: (() -> Unit)? = null
 /** A fade at the shelf edge with a big chevron; clicking pages the row. */
 @Composable
 private fun ShelfArrow(glyph: String, modifier: Modifier, toLeft: Boolean, onClick: () -> Unit) {
-    val fade = listOf(Brand.Ink.copy(alpha = 0.9f), Color.Transparent)
+    // Round glass button floating over the row edge, like Anilili's chevrons
     Box(
-        modifier.padding(vertical = 14.dp).fillMaxHeight().width(52.dp)
-            .background(Brush.horizontalGradient(if (toLeft) fade else fade.reversed()))
+        modifier.padding(horizontal = 8.dp).size(40.dp).clip(androidx.compose.foundation.shape.CircleShape)
+            .background(Color.Black.copy(alpha = 0.65f))
             .clickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand),
         contentAlignment = Alignment.Center,
-    ) { Text(glyph, fontSize = 40.sp, fontWeight = FontWeight.Light, color = Color.White) }
+    ) { Text(glyph, fontSize = 26.sp, color = Color.White) }
 }
 
 /** Full-width featured title: art fills the width, fades into the page, big title and two actions bottom left. */
@@ -383,7 +393,7 @@ private fun Billboard(app: AppState, items: List<SearchResponse>, width: android
             val inLibrary = data.bookmarks.any { it.url == item.url && it.apiName == item.apiName }
             Box(Modifier.fillMaxSize()) {
                 AsyncImage(item.posterUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
-                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Brand.Ink.copy(alpha = 0.92f), Brand.Ink.copy(alpha = 0.35f), Color.Transparent))))
+                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Brand.Ink, 0.3f to Brand.Ink.copy(alpha = 0.85f), 0.62f to Color.Transparent)))
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.6f to Color.Transparent, 1f to Brand.Ink)))
                 Column(
                     Modifier.align(Alignment.BottomStart).padding(start = side, end = side, bottom = if (compact) 28.dp else 56.dp).widthIn(max = 560.dp),

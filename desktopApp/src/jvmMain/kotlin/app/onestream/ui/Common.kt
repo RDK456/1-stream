@@ -94,7 +94,7 @@ fun HomeSkeleton(posterW: Dp, hero: Boolean = true) {
             Column(Modifier.padding(top = 18.dp)) {
                 Box(Modifier.padding(start = side).width(170.dp).height(20.dp).clip(RoundedCornerShape(4.dp)).shimmer())
                 LazyRow(Modifier.padding(top = 14.dp), contentPadding = PaddingValues(horizontal = side), horizontalArrangement = Arrangement.spacedBy(8.dp), userScrollEnabled = false) {
-                    items(10) { Box(Modifier.width(posterW).aspectRatio(2f / 3f).clip(RoundedCornerShape(4.dp)).shimmer()) }
+                    items(10) { Box(Modifier.width(posterW).aspectRatio(2f / 3f).clip(RoundedCornerShape(10.dp)).shimmer()) }
                 }
             }
         }
@@ -131,7 +131,7 @@ fun PosterCard(
 ) {
     val src = remember { MutableInteractionSource() }
     val hover by src.hoverAmount()
-    val shape = RoundedCornerShape(4.dp)
+    val shape = RoundedCornerShape(10.dp)
     Column(
         modifier.zIndex(hover).hoverLift(src, 1.08f).clip(shape).clickable(src, null, onClick = onClick)
             .pointerHoverIcon(PointerIcon.Hand),
@@ -142,7 +142,7 @@ fun PosterCard(
             contentAlignment = Alignment.Center,
         ) {
             if (posterUrl != null) AsyncImage(posterUrl, title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else Text(title.take(1).uppercase(), style = MaterialTheme.typography.displayMedium, color = Brand.Red, fontWeight = FontWeight.Bold)
+            else Text(title.take(1).uppercase(), style = MaterialTheme.typography.displayMedium, color = Brand.Accent, fontWeight = FontWeight.Bold)
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = hover }.background(Brush.verticalGradient(listOf(Color.Transparent, Brand.Ink.copy(alpha = 0.75f)))))
             Box(
                 Modifier.size(48.dp).graphicsLayer { alpha = hover; val s = 0.7f + 0.3f * hover; scaleX = s; scaleY = s }
@@ -164,7 +164,7 @@ fun PosterCard(
             ) { Text("i", fontWeight = FontWeight.Bold, fontSize = 14.sp) }
             if (progress != null) {
                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color(0xFF5A5A5A))) {
-                    Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(3.dp).background(Brand.Red))
+                    Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(3.dp).background(Brand.Accent))
                 }
             }
         }

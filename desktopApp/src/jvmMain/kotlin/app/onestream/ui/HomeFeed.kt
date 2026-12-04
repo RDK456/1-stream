@@ -90,6 +90,7 @@ class HomeFeed {
                             catch (e: TimeoutCancellationException) { emptyList() }
                             catch (e: kotlinx.coroutines.CancellationException) { throw e }
                             catch (e: Exception) { emptyList() } // one provider failing must not stop the feed
+                            catch (e: LinkageError) { emptyList() } // a plugin needing a class the shim lacks is an Error, not an Exception
                         }
                     }.awaitAll()
                 }

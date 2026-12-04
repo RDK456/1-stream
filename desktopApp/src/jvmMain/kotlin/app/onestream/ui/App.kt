@@ -1,6 +1,16 @@
 package app.onestream.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -94,24 +104,30 @@ private fun Content(app: AppState, windowState: WindowState, noticeAccepted: Boo
                 is Screen.Details -> DetailsScreen(app, top)
                 is Screen.Play -> PlayerScreen(app, top, windowState)
                 is Screen.Shelf -> ShelfScreen(app, top)
-                null -> Column(Modifier.fillMaxSize()) {
-                    TopBar(app)
-                    Box(Modifier.weight(1f).fillMaxWidth()) {
-                        AnimatedContent(
-                            app.tab,
-                            transitionSpec = { fadeIn(Motion.fade(Motion.Ms.normal)) togetherWith fadeOut(Motion.fade(Motion.Ms.instant)) },
-                            label = "tab",
-                        ) { t ->
-                            when (t) {
-                                Tab.Search -> SearchScreen(app)
-                                Tab.Library -> LibraryScreen(app)
-                                Tab.History -> HistoryScreen(app)
-                                Tab.Downloads -> DownloadsScreen(app)
-                                Tab.Plugins -> PluginsScreen(app)
-                                Tab.About -> AboutScreen(app)
+                null -> {
+                    val compact = LocalCompact.current
+                    val body: @Composable (Modifier) -> Unit = { m ->
+                        Box(m) {
+                            AnimatedContent(
+                                app.tab,
+                                transitionSpec = { fadeIn(Motion.fade(Motion.Ms.normal)) togetherWith fadeOut(Motion.fade(Motion.Ms.instant)) },
+                                label = "tab",
+                            ) { t ->
+                                when (t) {
+                                    Tab.Search -> SearchScreen(app)
+                                    Tab.Library -> LibraryScreen(app)
+                                    Tab.History -> HistoryScreen(app)
+                                    Tab.Downloads -> DownloadsScreen(app)
+                                    Tab.Plugins -> PluginsScreen(app)
+                                    Tab.About -> AboutScreen(app)
+                                }
                             }
+                            if (!compact) Box(Modifier.align(Alignment.TopEnd).padding(12.dp)) { UpdateBits(app) }
                         }
                     }
+                    // Wide windows: icon rail on the left like Anilili; narrow ones keep the top bar
+                    if (compact) Column(Modifier.fillMaxSize()) { TopBar(app); body(Modifier.weight(1f).fillMaxWidth()) }
+                    else Row(Modifier.fillMaxSize()) { Rail(app); body(Modifier.weight(1f).fillMaxHeight()) }
                 }
             }
         }
@@ -155,30 +171,28 @@ private fun Content(app: AppState, windowState: WindowState, noticeAccepted: Boo
 /** Read inside AnimatedContent's transitionSpec, which cannot read composition locals directly. */
 internal object LocalReduceMotionSnapshot { @Volatile var value = false }
 
-/** Wordmark on the left, text tabs beside it; fades into the page like the Netflix header. */
+/** Narrow windows: the rail turns into a slim top bar of icons, so nothing wraps or clips at any width. */
 @Composable
 private fun TopBar(app: AppState) {
-    val compact = LocalCompact.current
     Row(
-        Modifier.fillMaxWidth().height(if (compact) 52.dp else 64.dp).background(Brand.Ink).padding(horizontal = LocalSide.current),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 14.dp else 22.dp),
+        Modifier.fillMaxWidth().height(52.dp).background(Brand.Rail).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(
-            APP_NAME.uppercase(), color = Brand.Red, fontSize = if (compact) 20.sp else 26.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp, maxLines = 1,
-            modifier = Modifier.padding(end = 6.dp).clickable { app.tab = Tab.Search }.pointerHoverIcon(PointerIcon.Hand),
-        )
-        // The tabs scroll sideways when the window is too narrow to show all of them
-        Spacer(Modifier.weight(1f))
-        // Glass pill holding the tabs, at the right like Movy's header
-        Row(
-            Modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.08f)).horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 14.dp else 22.dp),
-        ) {
-            Tab.entries.forEach { t ->
-                val active = if (t == Tab.Downloads) app.downloader.jobs.size else 0
-                NavItem(if (active > 0) "${t.label} ($active)" else t.label, app.tab == t) { app.tab = t }
-            }
+        Box(
+            Modifier.size(32.dp).clip(CircleShape).background(Color.White).clickable { app.tab = Tab.Search }.pointerHoverIcon(PointerIcon.Hand),
+            contentAlignment = Alignment.Center,
+        ) { Text("1", color = Brand.Ink, fontWeight = FontWeight.Black, fontSize = 16.sp) }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { UpdateBits(app) }
+        Tab.entries.forEach { t ->
+            Box(Modifier.size(40.dp)) { RailItem(t.icon(), "", 0f, app.tab == t, if (t == Tab.Downloads) app.downloader.jobs.size else 0, 40.dp) { app.tab = t } }
         }
+    }
+}
+
+/** Default-plugin install progress and the one-click update control. */
+@Composable
+private fun UpdateBits(app: AppState) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         app.defaultInstall?.let { Text(if (it.total > 0) "${it.phase} ${it.done}/${it.total}" else it.phase, color = Brand.Muted, maxLines = 1, style = MaterialTheme.typography.labelMedium) }
         // One click: download (a small patch when possible) and restart into the new version
         val update = when (val st = app.updates.status) {
@@ -189,7 +203,7 @@ private fun TopBar(app: AppState) {
         if (update != null) {
             Text(
                 update, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                modifier = Modifier.clip(RoundedCornerShape(4.dp)).background(Brand.Red)
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Brand.Red)
                     .clickable { app.updates.updateNow() }
                     .pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 14.dp, vertical = 7.dp),
             )
@@ -197,22 +211,71 @@ private fun TopBar(app: AppState) {
         (app.updates.status as? app.onestream.update.UpdateStatus.Downloading)?.let {
             Text("Updating ${(it.progress * 100).toInt()}%", color = Brand.Muted, maxLines = 1, style = MaterialTheme.typography.labelMedium)
         }
-        // Profile square at the far right, like the Netflix header; opens Settings
+    }
+}
+
+private fun Tab.icon() = when (this) {
+    Tab.Search -> IconKind.Home
+    Tab.Library -> IconKind.Library
+    Tab.History -> IconKind.History
+    Tab.Downloads -> IconKind.Download
+    Tab.Plugins -> IconKind.Plugins
+    Tab.About -> IconKind.Settings
+}
+
+/** Slim icon rail: logo on top, tabs beneath, Settings pinned to the bottom. */
+@Composable
+private fun Rail(app: AppState) {
+    val src = remember { MutableInteractionSource() }
+    val hovered by src.collectIsHoveredAsState()
+    val open by animateFloatAsState(if (hovered) 1f else 0f, Motion.fade(Motion.Ms.fast))
+    // A 72dp slot keeps the page still; the rail itself grows over it on hover
+    Box(Modifier.width(72.dp).fillMaxHeight().zIndex(1f)) {
+    Column(
+        Modifier.fillMaxHeight().requiredWidth((72f + 140f * open).dp).offset { androidx.compose.ui.unit.IntOffset((70.dp * open).roundToPx(), 0) }.hoverable(src).background(Brand.Rail).padding(vertical = 18.dp, horizontal = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         Box(
-            Modifier.size(32.dp).clip(RoundedCornerShape(4.dp)).background(Brand.Gradient)
-                .clickable { app.tab = Tab.About }.pointerHoverIcon(PointerIcon.Hand),
+            Modifier.size(44.dp).clip(CircleShape).background(Color.White)
+                .clickable { app.tab = Tab.Search }.pointerHoverIcon(PointerIcon.Hand),
             contentAlignment = Alignment.Center,
-        ) { Text("1", color = Color.White, fontWeight = FontWeight.Black) }
+        ) { Text("1", color = Brand.Ink, fontWeight = FontWeight.Black, fontSize = 20.sp) }
+        Spacer(Modifier.height(14.dp))
+        // Search sits first, like Anilili: it opens the Home search bar
+        RailItem(IconKind.Search, "Search", open, app.tab == Tab.Search && app.searchOpen, 0) {
+            if (app.tab == Tab.Search) app.searchOpen = !app.searchOpen else { app.tab = Tab.Search; app.searchOpen = true }
+        }
+        Tab.entries.filter { it != Tab.About }.forEach { t ->
+            RailItem(t.icon(), t.label, open, app.tab == t && !(t == Tab.Search && app.searchOpen), if (t == Tab.Downloads) app.downloader.jobs.size else 0) {
+                app.tab = t; if (t == Tab.Search) app.searchOpen = false
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        RailItem(Tab.About.icon(), Tab.About.label, open, app.tab == Tab.About, 0) { app.tab = Tab.About }
+    }
     }
 }
 
 @Composable
-private fun NavItem(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun RailItem(icon: IconKind, label: String, open: Float, selected: Boolean, badge: Int, size: androidx.compose.ui.unit.Dp = 44.dp, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val hover by src.hoverAmount()
-    Text(
-        label, maxLines = 1, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-        color = lerp(Color(0xFFB3B3B3), Color.White, if (selected) 1f else hover),
-        modifier = Modifier.clickable(src, null, onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(vertical = 8.dp),
-    )
+    val sel by animateFloatAsState(if (selected) 1f else 0f, Motion.fade(Motion.Ms.fast))
+    val tint = lerp(Brand.Muted, Color.White, maxOf(sel, hover))
+    Row(
+        Modifier.fillMaxWidth().height(size).clip(RoundedCornerShape(12.dp))
+            .background(Color.White.copy(alpha = 0.10f * sel + 0.06f * hover * (1f - sel)))
+            .clickable(src, null, onClick = onClick).pointerHoverIcon(PointerIcon.Hand),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+            Glyph(icon, tint, 22.dp)
+            if (badge > 0) Text(
+                "$badge", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.TopEnd).padding(3.dp).clip(RoundedCornerShape(8.dp)).background(Brand.Red).padding(horizontal = 4.dp),
+            )
+        }
+        if (label.isNotEmpty()) Text(label, color = tint, maxLines = 1, softWrap = false, fontWeight = FontWeight.Medium, modifier = Modifier.graphicsLayer { alpha = open })
+    }
 }
+

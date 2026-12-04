@@ -108,7 +108,7 @@ fun PlayerPanel(
                 Text("Volume ${volume.toInt()}%", Modifier.width(96.dp), color = Brand.Muted)
                 Slider(
                     volume, onVolume, valueRange = 0f..200f, modifier = Modifier.weight(1f),
-                    colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Brand.Red, inactiveTrackColor = Color.White.copy(alpha = 0.3f)),
+                    colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Brand.Accent, inactiveTrackColor = Color.White.copy(alpha = 0.3f)),
                 )
             }
             Text("Above 100% boosts quiet audio and may distort.", color = Brand.Muted, style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
@@ -139,7 +139,7 @@ private fun Option(text: String, selected: Boolean, onClick: () -> Unit) {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).clickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 4.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(if (selected) "✓" else "", Modifier.width(24.dp), color = Brand.Red, fontWeight = FontWeight.Bold)
+        Text(if (selected) "✓" else "", Modifier.width(24.dp), color = Brand.Accent, fontWeight = FontWeight.Bold)
         Text(text, color = if (selected) Color.White else Brand.Muted, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

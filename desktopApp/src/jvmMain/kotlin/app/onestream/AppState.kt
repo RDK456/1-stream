@@ -81,6 +81,8 @@ class AppState(
 
     /** Home search, kept here so it survives opening a title and coming back. */
     var query by mutableStateOf("")
+    /** The rail's search icon toggles the search bar on Home (wide windows only; narrow ones always show it). */
+    var searchOpen by mutableStateOf(false)
     var searched by mutableStateOf(false)
     var searchResults by mutableStateOf<List<com.lagradost.cloudstream3.SearchResponse>>(emptyList())
     var searchFailures by mutableStateOf<List<String>>(emptyList())
