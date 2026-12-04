@@ -42,7 +42,7 @@ Blender open-movie demo plugin.
 - Title pages with episodes, **Library** (add and edit), **History** with resume, and **Downloads** with a quality picker (direct files and HLS, AES-128 supported)
 - Built-in player (libVLC): HLS/DASH/MP4, `Referer` and `User-Agent` passthrough; playback settings for speed, quality, source, audio track, subtitles and delay, volume boost, mute; an 85-second skip for anime; full keyboard control (press `H` in the player)
 - Home shows **Continue watching** and **My list**, loads with shimmer placeholders, and has a **Surprise me** button; `Ctrl+1` to `Ctrl+6` switch tabs
-- Episodes play on to the next one with a cancellable countdown (`N` skips ahead); the pointer hides and Windows stays awake while a video plays; double-click the picture for full screen
+- Episodes play on to the next one with a cancellable countdown (`N` skips ahead); the pointer hides and Windows stays awake while a video plays; double-click the middle of the picture for full screen (the sides jump 10 seconds) and scroll for volume; **Search subtitles online** in the playback settings finds subtitles by title; drag rows and swipe the billboard with the mouse
 - Plugins are plain JVM jars loaded in isolated class loaders; one broken plugin never takes the app down
 - Plugin repositories are HTTPS JSON indexes; every download is SHA-256 verified before it is installed
 

@@ -152,8 +152,8 @@ fun SearchScreen(app: AppState) {
         androidx.compose.animation.AnimatedVisibility(barShown, enter = androidx.compose.animation.expandVertically() + fadeIn(), exit = androidx.compose.animation.shrinkVertically() + fadeOut()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = side, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.weight(1f)) { SearchBar(query, { query = it }, ::runSearch, app.searchOpen) }
-                if (!LocalCompact.current) GhostButton("Paste link", { showScrape = true })
-                GhostButton(if (active > 0) "Filters ($active)" else "Filters", { showFilters = !showFilters })
+                if (!LocalCompact.current) GhostButton("Paste link", { showScrape = true }, icon = IconKind.Link)
+                GhostButton(if (active > 0) "Filters ($active)" else "Filters", { showFilters = !showFilters }, icon = IconKind.Filter)
             }
         }
         // The filter panel scrolls on its own so a short window can still reach the results below it
@@ -200,11 +200,11 @@ private fun SearchBar(value: String, onChange: (String) -> Unit, onSearch: () ->
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     androidx.compose.runtime.LaunchedEffect(autoFocus) { if (autoFocus) runCatching { focus.requestFocus() } }
     val hover by src.hoverAmount()
-    val shape = RoundedCornerShape(4.dp)
+    val shape = androidx.compose.foundation.shape.CircleShape
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(Color.Black.copy(alpha = 0.55f))
-            .border(1.dp, lerp(Color(0xFF777777), Color.White, hover), shape)
-            .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        Modifier.fillMaxWidth().clip(shape).background(Brand.PanelHi)
+            .border(1.dp, Brand.Signal.copy(alpha = hover), shape)
+            .padding(start = 18.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Glyph(IconKind.Search, Color.White, 20.dp)
@@ -280,7 +280,7 @@ private fun Browse(app: AppState, providers: List<MainAPI>, typeOk: (com.lagrado
     val resume = data.history.filter { it.durationMs > 0 && it.positionMs > 15_000 && it.positionMs < it.durationMs * 0.95 }.take(15)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // About 190dp per poster, with a partly visible last one to show that the row scrolls
-        val posterW = (maxWidth - side) / (maxWidth / 190.dp).coerceIn(2.5f, 8.5f) - 8.dp
+        val posterW = (maxWidth - side) / (maxWidth / 190.dp).coerceIn(2.5f, 8.5f) - 14.dp
         val featured = list.take(3).flatMap { it.list }.filter { it.posterUrl != null }.distinctBy { it.url }.take(5)
         LazyColumn(Modifier.fillMaxSize(), state = app.homeScroll, contentPadding = PaddingValues(bottom = 40.dp)) {
             if (featured.isNotEmpty()) item {
@@ -291,7 +291,7 @@ private fun Browse(app: AppState, providers: List<MainAPI>, typeOk: (com.lagrado
             // Movy-style ranking: the provider's first long list, numbered
             val top = list.firstOrNull { it.list.size >= 5 }
             if (top != null) item {
-                PosterShelf("TOP 10", null, null) {
+                PosterShelf("Top 10", null, null) {
                     rowItemsIndexed(top.list.take(10)) { i, r ->
                         PosterCard(r.name, r.posterUrl, modifier = Modifier.width(posterW), index = i, rank = i + 1) { app.push(Screen.Details(r.apiName, r.url)) }
                     }
@@ -343,34 +343,35 @@ private fun PosterShelf(title: String, tag: String?, onAll: (() -> Unit)? = null
     val hovered by src.collectIsHoveredAsState()
     // A page at a time: most of what is visible, so the last poster seen stays on screen as the next page starts
     fun page(dir: Int) = scope.launch { state.animateScrollBy(dir * state.layoutInfo.viewportSize.width * 0.8f) }
-    Column(Modifier.padding(top = 10.dp)) {
+    Column(Modifier.padding(top = 22.dp)) {
         Row(Modifier.padding(horizontal = side), verticalAlignment = Alignment.Bottom) {
-            Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             if (tag != null) Text(tag, Modifier.padding(start = 10.dp, bottom = 2.dp), color = Brand.Muted, style = MaterialTheme.typography.labelMedium, maxLines = 1)
             Spacer(Modifier.weight(1f))
             if (onAll != null) Text(
-                "Show all ›", Modifier.clip(RoundedCornerShape(4.dp)).clickable(onClick = onAll).pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 8.dp, vertical = 4.dp),
+                "Show all", Modifier.clip(RoundedCornerShape(4.dp)).clickable(onClick = onAll).pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 8.dp, vertical = 4.dp),
                 color = Brand.Muted, style = MaterialTheme.typography.labelLarge, maxLines = 1,
             )
         }
         Box(Modifier.hoverable(src)) {
-            LazyRow(state = state, contentPadding = PaddingValues(horizontal = side, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
-            if (hovered && state.canScrollBackward) ShelfArrow("‹", Modifier.align(Alignment.CenterStart), toLeft = true) { page(-1) }
-            if (hovered && state.canScrollForward) ShelfArrow("›", Modifier.align(Alignment.CenterEnd), toLeft = false) { page(1) }
+            LazyRow(modifier = Modifier.dragScroll(state), state = state, contentPadding = PaddingValues(horizontal = side, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), content = content)
+            if (hovered && state.canScrollBackward) ShelfArrow(Modifier.align(Alignment.CenterStart), toLeft = true) { page(-1) }
+            if (hovered && state.canScrollForward) ShelfArrow(Modifier.align(Alignment.CenterEnd), toLeft = false) { page(1) }
         }
     }
 }
 
-/** A fade at the shelf edge with a big chevron; clicking pages the row. */
+/** Round chevron floating over the row edge; clicking pages the row. */
 @Composable
-private fun ShelfArrow(glyph: String, modifier: Modifier, toLeft: Boolean, onClick: () -> Unit) {
-    // Round glass button floating over the row edge, like Anilili's chevrons
+private fun ShelfArrow(modifier: Modifier, toLeft: Boolean, onClick: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    val hover by src.hoverAmount()
     Box(
-        modifier.padding(horizontal = 8.dp).size(40.dp).clip(androidx.compose.foundation.shape.CircleShape)
-            .background(Color.Black.copy(alpha = 0.65f))
-            .clickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand),
+        modifier.padding(horizontal = 10.dp).pressScale(src).size(44.dp).clip(androidx.compose.foundation.shape.CircleShape)
+            .background(lerp(Brand.Ink.copy(alpha = 0.8f), Brand.PanelHi, hover))
+            .clickable(src, null, onClick = onClick).pointerHoverIcon(PointerIcon.Hand),
         contentAlignment = Alignment.Center,
-    ) { Text(glyph, fontSize = 26.sp, color = Color.White) }
+    ) { Glyph(if (toLeft) IconKind.ChevronLeft else IconKind.ChevronRight, Color.White, 28.dp) }
 }
 
 /** Full-width featured title: art fills the width, fades into the page, big title and two actions bottom left. */
@@ -384,30 +385,31 @@ private fun Billboard(app: AppState, items: List<SearchResponse>, width: android
     LaunchedEffect(items) {
         while (items.size > 1) { delay(8_000); index = (index + 1) % items.size }
     }
-    Box(Modifier.fillMaxWidth().height((width * 0.4f).coerceIn(260.dp, 520.dp))) {
+    Box(
+        Modifier.fillMaxWidth().height((width * 0.44f).coerceIn(280.dp, 580.dp))
+            .swipe { dir -> index = (index + dir + items.size) % items.size },
+    ) {
         AnimatedContent(
             index, Modifier.fillMaxSize(),
             transitionSpec = { fadeIn(tween(if (reduce) Motion.Ms.fast else 800)) togetherWith fadeOut(tween(if (reduce) Motion.Ms.fast else 800)) },
         ) { i ->
-            val item = items[i]
+            val item = items[i.coerceIn(items.indices)]
             val inLibrary = data.bookmarks.any { it.url == item.url && it.apiName == item.apiName }
             Box(Modifier.fillMaxSize()) {
-                AsyncImage(item.posterUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
-                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Brand.Ink, 0.3f to Brand.Ink.copy(alpha = 0.85f), 0.62f to Color.Transparent)))
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.6f to Color.Transparent, 1f to Brand.Ink)))
+                HeroArt(item.posterUrl)
                 Column(
-                    Modifier.align(Alignment.BottomStart).padding(start = side, end = side, bottom = if (compact) 28.dp else 56.dp).widthIn(max = 560.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 14.dp),
+                    Modifier.align(Alignment.BottomStart).padding(start = side, end = side, bottom = if (compact) 28.dp else 52.dp).widthIn(max = 600.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 16.dp),
                 ) {
-                    val size = if (compact) 28.sp else 48.sp
-                    Text(item.name, fontSize = size, fontWeight = FontWeight.Black, lineHeight = size * 1.1f, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    val size = if (compact) 28.sp else 58.sp
+                    Text(item.name, Modifier.enter(0), fontSize = size, fontWeight = FontWeight.Black, letterSpacing = (-1.2).sp, lineHeight = size * 1.05f, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         item.type?.let { Text(it.name, color = Brand.Muted, fontWeight = FontWeight.Medium) }
                         Text(item.apiName, color = Brand.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         GradientButton("Play", { app.push(Screen.Details(item.apiName, item.url)) }, icon = IconKind.Play)
-                        GhostButton("More info", { app.push(Screen.Details(item.apiName, item.url)) })
+                        GhostButton("More info", { app.push(Screen.Details(item.apiName, item.url)) }, icon = IconKind.Info)
                         if (!compact) GhostButton(
                             "", { app.store.toggleBookmark(Bookmark(item.name, item.url, item.apiName, item.posterUrl)) },
                             icon = if (inLibrary) IconKind.Check else IconKind.Add,
@@ -417,13 +419,13 @@ private fun Billboard(app: AppState, items: List<SearchResponse>, width: android
             }
         }
         if (items.size > 1 && !compact) Row(
-            Modifier.align(Alignment.BottomEnd).padding(end = side, bottom = 62.dp),
+            Modifier.align(Alignment.BottomEnd).padding(end = side, bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             items.indices.forEach { i ->
                 Box(
-                    Modifier.height(3.dp).width(if (i == index) 28.dp else 18.dp)
-                        .background(if (i == index) Color.White else Color.White.copy(alpha = 0.35f)).clickable { index = i },
+                    Modifier.height(5.dp).width(androidx.compose.animation.core.animateDpAsState(if (i == index) 26.dp else 10.dp).value).clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(if (i == index) Brand.Signal else Color.White.copy(alpha = 0.3f)).clickable { index = i }.pointerHoverIcon(PointerIcon.Hand),
                 )
             }
         }

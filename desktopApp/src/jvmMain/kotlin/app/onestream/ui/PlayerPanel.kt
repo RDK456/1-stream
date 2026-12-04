@@ -49,6 +49,7 @@ fun PlayerPanel(
     subs: List<SubtitleFile>,
     volume: Float, onVolume: (Float) -> Unit,
     skipSeconds: Int, onSkip: () -> Unit,
+    subQuery: SubQuery, onFound: (SubtitleFile) -> Unit,
     onHelp: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -62,13 +63,13 @@ fun PlayerPanel(
     val external = player.externalSub
 
     Column(
-        modifier.width(360.dp).heightIn(max = 460.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xF2181818))
-            .border(1.dp, Brand.Line, RoundedCornerShape(8.dp)).verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier.width(360.dp).heightIn(max = 460.dp).clip(RoundedCornerShape(18.dp)).background(Brand.Panel.copy(alpha = 0.96f))
+            .verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Playback settings", Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            Text("✕", Modifier.clip(RoundedCornerShape(4.dp)).clickable(onClick = onClose).pointerHoverIcon(PointerIcon.Hand).padding(8.dp), color = Brand.Muted)
+            Glyph(IconKind.Close, Brand.Muted, 20.dp, Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClose).pointerHoverIcon(PointerIcon.Hand))
         }
 
         Section("Speed") {
@@ -101,6 +102,7 @@ fun PlayerPanel(
             subs.forEach { f -> Option(f.lang, external == f.url) { player.addSubtitle(f.url) } }
             if (embedded.none { it.id != -1 } && subs.isEmpty()) Text("This title has no subtitles", color = Brand.Muted)
             DelayRow("Subtitle delay", player.subtitleDelayMs) { player.setSubtitleDelay(it) }
+            SubtitleFinder(subQuery, onFound)
         }
 
         Section("Sound") {

@@ -1,4 +1,8 @@
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+
 package app.onestream.ui
+
+import androidx.compose.ui.input.pointer.onPointerEvent
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
@@ -89,6 +93,8 @@ private fun Content(app: AppState, windowState: WindowState, noticeAccepted: Boo
             // Ctrl+1 to Ctrl+6 jump between the main tabs; the player has its own keys
             val n = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six).indexOf(e.key)
             if (e.type == KeyEventType.KeyDown && e.isCtrlPressed && n in Tab.entries.indices && app.stack.isEmpty()) { app.tab = Tab.entries[n]; true } else false
+        }.onPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press) { e ->
+            if (e.button == androidx.compose.ui.input.pointer.PointerButton.Back && app.stack.isNotEmpty()) { app.fullscreen = false; app.pop() }
         }.focusRequester(focus).focusable(),
         color = MaterialTheme.colorScheme.background,
     ) {
@@ -96,7 +102,7 @@ private fun Content(app: AppState, windowState: WindowState, noticeAccepted: Boo
             app.stack.lastOrNull(),
             transitionSpec = {
                 // Fade only: sliding a whole screen is what made navigation feel heavy
-                fadeIn(Motion.fade(Motion.Ms.fast)) togetherWith fadeOut(Motion.fade(Motion.Ms.instant))
+                (fadeIn(Motion.fade(Motion.Ms.normal)) + androidx.compose.animation.scaleIn(Motion.fade(Motion.Ms.normal), initialScale = if (LocalReduceMotionSnapshot.value) 1f else 0.98f)) togetherWith fadeOut(Motion.fade(Motion.Ms.instant))
             },
             label = "screen",
         ) { top ->
@@ -178,10 +184,7 @@ private fun TopBar(app: AppState) {
         Modifier.fillMaxWidth().height(52.dp).background(Brand.Rail).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Box(
-            Modifier.size(32.dp).clip(CircleShape).background(Color.White).clickable { app.tab = Tab.Search }.pointerHoverIcon(PointerIcon.Hand),
-            contentAlignment = Alignment.Center,
-        ) { Text("1", color = Brand.Ink, fontWeight = FontWeight.Black, fontSize = 16.sp) }
+        BrandMark(32.dp, Modifier.clip(RoundedCornerShape(10.dp)).clickable { app.tab = Tab.Search }.pointerHoverIcon(PointerIcon.Hand))
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { UpdateBits(app) }
         Tab.entries.forEach { t ->
             Box(Modifier.size(40.dp)) { RailItem(t.icon(), "", 0f, app.tab == t, if (t == Tab.Downloads) app.downloader.jobs.size else 0, 40.dp) { app.tab = t } }
@@ -202,8 +205,8 @@ private fun UpdateBits(app: AppState) {
         }
         if (update != null) {
             Text(
-                update, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Brand.Red)
+                update, color = Brand.Ink, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Brand.Signal)
                     .clickable { app.updates.updateNow() }
                     .pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 14.dp, vertical = 7.dp),
             )
@@ -235,11 +238,7 @@ private fun Rail(app: AppState) {
         Modifier.fillMaxHeight().requiredWidth((72f + 140f * open).dp).offset { androidx.compose.ui.unit.IntOffset((70.dp * open).roundToPx(), 0) }.hoverable(src).background(Brand.Rail).padding(vertical = 18.dp, horizontal = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(
-            Modifier.size(44.dp).clip(CircleShape).background(Color.White)
-                .clickable { app.tab = Tab.Search }.pointerHoverIcon(PointerIcon.Hand),
-            contentAlignment = Alignment.Center,
-        ) { Text("1", color = Brand.Ink, fontWeight = FontWeight.Black, fontSize = 20.sp) }
+        BrandMark(44.dp, Modifier.clip(RoundedCornerShape(10.dp)).clickable { app.tab = Tab.Search }.pointerHoverIcon(PointerIcon.Hand))
         Spacer(Modifier.height(14.dp))
         // Search sits first, like Anilili: it opens the Home search bar
         RailItem(IconKind.Search, "Search", open, app.tab == Tab.Search && app.searchOpen, 0) {
@@ -261,7 +260,7 @@ private fun RailItem(icon: IconKind, label: String, open: Float, selected: Boole
     val src = remember { MutableInteractionSource() }
     val hover by src.hoverAmount()
     val sel by animateFloatAsState(if (selected) 1f else 0f, Motion.fade(Motion.Ms.fast))
-    val tint = lerp(Brand.Muted, Color.White, maxOf(sel, hover))
+    val tint = lerp(lerp(Brand.Muted, Color.White, hover), Brand.Signal, sel)
     Row(
         Modifier.fillMaxWidth().height(size).clip(RoundedCornerShape(12.dp))
             .background(Color.White.copy(alpha = 0.10f * sel + 0.06f * hover * (1f - sel)))
@@ -271,8 +270,8 @@ private fun RailItem(icon: IconKind, label: String, open: Float, selected: Boole
         Box(Modifier.size(size), contentAlignment = Alignment.Center) {
             Glyph(icon, tint, 22.dp)
             if (badge > 0) Text(
-                "$badge", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.TopEnd).padding(3.dp).clip(RoundedCornerShape(8.dp)).background(Brand.Red).padding(horizontal = 4.dp),
+                "$badge", color = Brand.Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.TopEnd).padding(3.dp).clip(RoundedCornerShape(8.dp)).background(Brand.Signal).padding(horizontal = 4.dp),
             )
         }
         if (label.isNotEmpty()) Text(label, color = tint, maxLines = 1, softWrap = false, fontWeight = FontWeight.Medium, modifier = Modifier.graphicsLayer { alpha = open })

@@ -122,7 +122,7 @@ fun DetailsScreen(app: AppState, s: Screen.Details) {
             is Loaded.Failed -> Message("Could not load this title", st.message, isError = true)
             is Loaded.Ready -> DetailsContent(app, s, st.r)
         }
-        GhostButton("←  Back", app::pop, Modifier.padding(20.dp))
+        GhostButton("Back", app::pop, Modifier.padding(20.dp), icon = IconKind.Back)
     }
 }
 
@@ -143,6 +143,7 @@ private fun DetailsContent(app: AppState, s: Screen.Details, r: LoadResponse) {
     fun playOf(item: PlayItem, startMs: Long = 0): Screen.Play {
         val p = Screen.Play(s.apiName, s.url, r.name, r.posterUrl, item.data, item.title.takeIf { items.size > 1 }, startMs)
         // Built on demand, so a long series does not create hundreds of screens up front
+        p.season = item.season; p.episode = item.episode
         val i = items.indexOf(item)
         if (i >= 0 && i + 1 < items.size) p.next = { playOf(items[i + 1]) }
         return p
@@ -152,15 +153,11 @@ private fun DetailsContent(app: AppState, s: Screen.Details, r: LoadResponse) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
         item {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-              Box(Modifier.fillMaxWidth().height((maxWidth * 0.45f).coerceIn(300.dp, 520.dp))) {
-                r.posterUrl?.let {
-                    AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.TopCenter)
-                }
-                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Brand.Ink.copy(alpha = 0.92f), Brand.Ink.copy(alpha = 0.35f), Color.Transparent))))
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Transparent, 1f to Brand.Ink)))
+              Box(Modifier.fillMaxWidth().height((maxWidth * 0.48f).coerceIn(320.dp, 580.dp))) {
+                HeroArt(r.posterUrl, r.backgroundPosterUrl)
                     Column(Modifier.align(Alignment.BottomStart).padding(horizontal = side).padding(bottom = 18.dp).widthIn(max = 680.dp).enter(2), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        val size = if (LocalCompact.current) 28.sp else 46.sp
-                        Text(r.name, fontSize = size, fontWeight = FontWeight.Black, lineHeight = size * 1.1f, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        val size = if (LocalCompact.current) 28.sp else 54.sp
+                        Text(r.name, fontSize = size, fontWeight = FontWeight.Black, letterSpacing = (-1).sp, lineHeight = size * 1.1f, maxLines = 3, overflow = TextOverflow.Ellipsis)
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             listOfNotNull(r.year?.toString(), r.type.name, r.duration?.let { "$it min" }, r.score?.toString(), s.apiName)
                                 .forEach { Chip(it) }
@@ -189,7 +186,7 @@ private fun DetailsContent(app: AppState, s: Screen.Details, r: LoadResponse) {
         }
         item {
             Column(Modifier.padding(horizontal = side, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                r.plot?.let { Plate(Modifier.enter(3), title = "Overview") { Text(it, lineHeight = 22.sp) } }
+                r.plot?.let { Text(it, Modifier.widthIn(max = 720.dp).enter(3), fontSize = 17.sp, lineHeight = 27.sp) }
                 r.tags?.takeIf { it.isNotEmpty() }?.let { tags ->
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) { items(tags) { Chip(it) } }
                 }
@@ -218,7 +215,8 @@ private fun DetailsContent(app: AppState, s: Screen.Details, r: LoadResponse) {
                         }
                     }
                 }
-                LazyRow(contentPadding = PaddingValues(horizontal = side, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val epState = androidx.compose.foundation.lazy.rememberLazyListState()
+                LazyRow(Modifier.dragScroll(epState), state = epState, contentPadding = PaddingValues(horizontal = side, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(shown) { ep ->
                         val h = history?.takeIf { it.data == ep.data && it.positionMs > 5_000 }
                         EpisodeCard(ep, h?.let { if (it.durationMs > 0) it.positionMs.toFloat() / it.durationMs else 0f }, { dl = ep }) { play(ep, h?.positionMs ?: 0) }
@@ -260,7 +258,7 @@ private fun DetailsContent(app: AppState, s: Screen.Details, r: LoadResponse) {
 private fun EpisodeCard(ep: PlayItem, progress: Float?, onDownload: () -> Unit, onPlay: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val hover by src.hoverAmount()
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(14.dp)
     Box(
         Modifier.width(300.dp).height(190.dp).hoverLift(src, 1.03f).clip(shape).background(Brand.Panel)
             .border(1.dp, lerp(Brand.Line, Color.White, hover * 0.6f), shape)

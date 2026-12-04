@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontWeight
@@ -53,7 +54,7 @@ fun Plate(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        modifier.clip(RoundedCornerShape(8.dp)).background(Brand.Panel).padding(8.dp),
+        modifier.clip(RoundedCornerShape(18.dp)).background(Brand.Panel).padding(8.dp),
     ) {
         if (title != null || action != null) {
             Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -62,7 +63,7 @@ fun Plate(
             }
         }
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Brand.Well).padding(14.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Brand.Well).padding(16.dp),
             content = content,
         )
     }
@@ -125,15 +126,15 @@ fun GradientButton(text: String, onClick: () -> Unit, modifier: Modifier = Modif
     val src = remember { MutableInteractionSource() }
     val hover by src.hoverAmount()
     Box(
-        modifier.clip(RoundedCornerShape(4.dp))
-            .background(Color.White.copy(alpha = if (enabled) 1f - 0.18f * hover else 0.4f))
+        modifier.pressScale(src).clip(CircleShape)
+            .background(lerp(Brand.Text, Brand.Signal, hover).copy(alpha = if (enabled) 1f else 0.4f))
             .clickable(src, null, enabled = enabled, onClick = onClick).pointerHoverIcon(PointerIcon.Hand)
-            .padding(horizontal = 22.dp, vertical = 10.dp),
+            .padding(horizontal = if (text.isEmpty()) 11.dp else 20.dp, vertical = 11.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (icon != null) Glyph(icon, Color.Black, 22.dp)
-            if (text.isNotEmpty()) Text(text, color = Color.Black, fontWeight = FontWeight.Bold)
+            if (icon != null) Glyph(icon, Brand.Ink, 20.dp)
+            if (text.isNotEmpty()) Text(text, color = Brand.Ink, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
 }
@@ -143,15 +144,15 @@ fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     val src = remember { MutableInteractionSource() }
     val hover by src.hoverAmount()
     Box(
-        modifier.clip(RoundedCornerShape(4.dp))
-            .background(Color(0xFF6D6D6E).copy(alpha = 0.55f + 0.2f * hover))
+        modifier.pressScale(src).clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.11f + 0.11f * hover))
             .clickable(src, null, enabled = enabled, onClick = onClick).pointerHoverIcon(PointerIcon.Hand)
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(horizontal = if (text.isEmpty()) 11.dp else 20.dp, vertical = 11.dp),
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (icon != null) Glyph(icon, if (enabled) Color.White else Brand.Muted, 20.dp)
-            if (text.isNotEmpty()) Text(text, color = if (enabled) Color.White else Brand.Muted, fontWeight = FontWeight.Medium)
+            if (text.isNotEmpty()) Text(text, color = if (enabled) Color.White else Brand.Muted, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }
@@ -173,7 +174,7 @@ fun BrandMark(size: Dp = 36.dp, modifier: Modifier = Modifier) {
 
 enum class IconKind {
     Home, Library, Plugins, Settings, Play, Pause, Back, Fullscreen, FullscreenExit, Volume, VolumeOff, Star, StarOutline,
-    Search, History, Download, Replay, Shuffle, Close, Check, Add, Next,
+    Search, History, Download, Replay, Shuffle, Close, Check, Add, Next, Info, ChevronLeft, ChevronRight, Filter, Link,
 }
 
 /** Material Design icon outlines (Apache-2.0) on a 24 x 24 grid. */
@@ -201,6 +202,11 @@ private val ICON_PATHS = mapOf(
     IconKind.Check to "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
     IconKind.Add to "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z",
     IconKind.Next to "M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z",
+    IconKind.Info to "M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z",
+    IconKind.ChevronLeft to "M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z",
+    IconKind.ChevronRight to "M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",
+    IconKind.Filter to "M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z",
+    IconKind.Link to "M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z",
 )
 
 /** Icons from [ICON_PATHS], so there is no icon font to ship. */

@@ -49,6 +49,9 @@ sealed interface Screen {
     ) : Screen {
         /** The episode after this one, if any. Outside the constructor so equality stays cheap along a long chain. */
         var next: (() -> Play?)? = null
+        /** Known when opened from an episode list; used to look up subtitles. */
+        var season: Int? = null
+        var episode: Int? = null
     }
 }
 

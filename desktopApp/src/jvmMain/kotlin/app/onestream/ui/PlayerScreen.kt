@@ -342,7 +342,13 @@ private fun Playback(app: AppState, s: Screen.Play, windowState: WindowState, pl
             // Without a focus target the shortcuts above never receive a key
             .focusRequester(focus).focusable(),
     ) {
-        VideoFrame(player, onTap = { if (panelOpen) panelOpen = false else player.togglePause(); poke() }, onDoubleTap = { fullscreen() })
+        VideoFrame(
+            player,
+            onTap = { if (panelOpen) panelOpen = false else player.togglePause(); poke() },
+            // Double-click: left third rewinds, right third skips ahead, the middle toggles full screen
+            onDoubleTap = { x -> when { x < 1f / 3f -> seekBy(-10_000); x > 2f / 3f -> seekBy(10_000); else -> fullscreen() } },
+            onWheel = { up -> setVol(volume + if (up) 5 else -5) },
+        )
         val err = player.error ?: failure.takeIf { links.isEmpty() && !searching }
         when {
             err != null -> Message(err, "Try another source from the settings panel, or go back.", isError = true)
@@ -419,6 +425,8 @@ private fun Playback(app: AppState, s: Screen.Play, windowState: WindowState, pl
                     sources = links, currentSource = current, onSource = { start(it, player.positionMs); say("Source: ${it.name}") },
                     subs = subs, volume = volume, onVolume = { volume = it },
                     skipSeconds = SKIP_SECONDS, onSkip = { seekBy(SKIP_SECONDS * 1000L) },
+                    subQuery = SubQuery(s.title, s.season, s.episode, isEpisode = s.episodeName != null),
+                    onFound = { f -> if (subs.none { it.url == f.url }) subs.add(f); player.addSubtitle(f.url); say(f.lang) },
                     onHelp = { panelOpen = false; helpOpen = true },
                     onClose = { panelOpen = false },
                     // The top margin makes the panel scroll inside a short window instead of running off the top
@@ -445,11 +453,25 @@ private fun Playback(app: AppState, s: Screen.Play, windowState: WindowState, pl
 
 /** The picture. Alone in its own scope so a new video frame redraws only this, not the controls. */
 @Composable
-private fun VideoFrame(player: VideoPlayer, onTap: () -> Unit, onDoubleTap: () -> Unit) {
+private fun VideoFrame(player: VideoPlayer, onTap: () -> Unit, onDoubleTap: (Float) -> Unit, onWheel: (Boolean) -> Unit) {
     val tap by rememberUpdatedState(onTap)
     val double by rememberUpdatedState(onDoubleTap)
+    val wheel by rememberUpdatedState(onWheel)
     val f = player.frame
-    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onDoubleTap = { double() }, onTap = { tap() }) }) {
+    Box(
+        Modifier.fillMaxSize()
+            .pointerInput(Unit) { detectTapGestures(onDoubleTap = { double(it.x / size.width) }, onTap = { tap() }) }
+            // Mouse wheel over the picture changes the volume
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        val y = ev.changes.firstOrNull()?.scrollDelta?.y ?: 0f
+                        if (ev.type == PointerEventType.Scroll && y != 0f) wheel(y < 0)
+                    }
+                }
+            },
+    ) {
         if (f != null) Image(f, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
     }
 }

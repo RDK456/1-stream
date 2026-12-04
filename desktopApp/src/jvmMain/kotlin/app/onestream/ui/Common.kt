@@ -94,7 +94,7 @@ fun HomeSkeleton(posterW: Dp, hero: Boolean = true) {
             Column(Modifier.padding(top = 18.dp)) {
                 Box(Modifier.padding(start = side).width(170.dp).height(20.dp).clip(RoundedCornerShape(4.dp)).shimmer())
                 LazyRow(Modifier.padding(top = 14.dp), contentPadding = PaddingValues(horizontal = side), horizontalArrangement = Arrangement.spacedBy(8.dp), userScrollEnabled = false) {
-                    items(10) { Box(Modifier.width(posterW).aspectRatio(2f / 3f).clip(RoundedCornerShape(10.dp)).shimmer()) }
+                    items(10) { Box(Modifier.width(posterW).aspectRatio(2f / 3f).clip(RoundedCornerShape(14.dp)).shimmer()) }
                 }
             }
         }
@@ -131,9 +131,9 @@ fun PosterCard(
 ) {
     val src = remember { MutableInteractionSource() }
     val hover by src.hoverAmount()
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(14.dp)
     Column(
-        modifier.zIndex(hover).hoverLift(src, 1.08f).clip(shape).clickable(src, null, onClick = onClick)
+        modifier.zIndex(hover).hoverLift(src, 1.07f).pressScale(src).clip(shape).clickable(src, null, onClick = onClick)
             .pointerHoverIcon(PointerIcon.Hand),
     ) {
         Box(
@@ -150,18 +150,18 @@ fun PosterCard(
                 contentAlignment = Alignment.Center,
             ) { Glyph(IconKind.Play, Color.White, 22.dp) }
             if (rank != null) Column(
-                Modifier.align(Alignment.TopStart).padding(start = 6.dp).clip(RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp)).background(Brand.Red).padding(horizontal = 7.dp, vertical = 4.dp),
+                Modifier.align(Alignment.TopStart).padding(start = 6.dp).clip(RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp)).background(Brand.Signal).padding(horizontal = 7.dp, vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("TOP", fontSize = 8.sp, fontWeight = FontWeight.Black, lineHeight = 9.sp)
-                Text(rank.toString(), fontSize = 14.sp, fontWeight = FontWeight.Black, lineHeight = 15.sp)
+                Text("TOP", color = Brand.Ink, fontSize = 8.sp, fontWeight = FontWeight.Black, lineHeight = 9.sp)
+                Text(rank.toString(), color = Brand.Ink, fontSize = 14.sp, fontWeight = FontWeight.Black, lineHeight = 15.sp)
             }
             if (onInfo != null) Box(
                 Modifier.align(Alignment.TopEnd).padding(6.dp).graphicsLayer { alpha = hover }.size(28.dp)
                     .clip(CircleShape).background(Color.Black.copy(alpha = 0.7f)).border(1.dp, Color.White, CircleShape)
                     .clickable(onClick = onInfo).pointerHoverIcon(PointerIcon.Hand),
                 contentAlignment = Alignment.Center,
-            ) { Text("i", fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+            ) { Glyph(IconKind.Info, Color.White, 18.dp) }
             if (progress != null) {
                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color(0xFF5A5A5A))) {
                     Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(3.dp).background(Brand.Accent))
@@ -180,12 +180,11 @@ fun PosterCard(
 @Composable
 fun Chip(text: String, selected: Boolean = false, onClick: () -> Unit = {}) {
     // Netflix-style filter pill: outlined grey, white fill when chosen
-    val bg = if (selected) Color.White else Color.Transparent
+    val bg = if (selected) Color.White else Color.White.copy(alpha = 0.10f)
     val fg = if (selected) Color.Black else MaterialTheme.colorScheme.onSurface
     Text(
         text, color = fg, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium,
         modifier = Modifier.clip(RoundedCornerShape(50)).background(bg)
-            .border(1.dp, if (selected) Color.White else Color(0xFF777777), RoundedCornerShape(50))
             .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 5.dp),
     )
 }
