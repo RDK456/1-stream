@@ -38,6 +38,7 @@ import app.onestream.plugins.InstalledPlugin
 import app.onestream.plugins.PLUGIN_API_VERSION
 import app.onestream.plugins.RepoPlugin
 import app.onestream.plugins.Repositories
+import app.onestream.plugins.StremioAddon
 import app.onestream.update.Updater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -91,6 +92,14 @@ fun PluginsScreen(app: AppState) {
     }
 
     fun addRepo() {
+        if (StremioAddon.isAddonUrl(newRepo)) {
+            val addon = StremioAddon.normalize(newRepo)
+            app.scope.launch(Dispatchers.IO) {
+                if (app.loadAddon(addon)) { app.store.addAddon(addon); newRepo = "" }
+                else addError = app.addonErrors.remove(addon)
+            }
+            return
+        }
         val url = Repositories.normalize(newRepo)
         runCatching { Repositories.secure(url) }
             .onSuccess { app.store.addRepo(url); app.refreshRepo(url); newRepo = "" }
@@ -143,7 +152,7 @@ fun PluginsScreen(app: AppState) {
                             .border(1.dp, if (addError != null) MaterialTheme.colorScheme.error else Brand.Line, RoundedCornerShape(4.dp))
                             .padding(horizontal = 14.dp, vertical = 11.dp),
                     ) {
-                        if (newRepo.isEmpty()) Text("https://example.com/repo/index.json", color = Brand.Muted)
+                        if (newRepo.isEmpty()) Text("Repository or Stremio addon manifest.json URL", color = Brand.Muted)
                         BasicTextField(
                             newRepo, { newRepo = it; addError = null }, Modifier.fillMaxWidth(), singleLine = true,
                             textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp),
@@ -153,6 +162,16 @@ fun PluginsScreen(app: AppState) {
                     GradientButton("Add", ::addRepo)
                 }
                 addError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)) }
+                data.addons.forEach { u ->
+                    Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        // Only the host is shown: configured addon links often carry an access key in the path
+                        Text(
+                            "Stremio addon · " + (runCatching { java.net.URI(u).host }.getOrNull() ?: "unknown") + (app.addonErrors[u]?.let { " · could not load" } ?: ""),
+                            Modifier.weight(1f), color = Brand.Muted, style = MaterialTheme.typography.bodySmall,
+                        )
+                        GhostButton("Remove", { app.removeAddon(u) })
+                    }
+                }
                 if (data.repos.isEmpty()) Text(
                     "A repository is an HTTPS URL that lists installable provider plugins. Every download is checked against its SHA-256.",
                     color = Brand.Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp),

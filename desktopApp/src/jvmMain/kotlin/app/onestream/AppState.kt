@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import app.onestream.plugins.Cs3
 import app.onestream.plugins.InstalledPlugin
 import app.onestream.plugins.RepoPlugin
+import app.onestream.plugins.StremioAddon
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -103,7 +104,27 @@ class AppState(
     fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
 
     fun reloadPlugins() {
-        scope.launch(Dispatchers.IO) { applyInstalled(pluginManager.loadAll()) }
+        scope.launch(Dispatchers.IO) { applyInstalled(pluginManager.loadAll()); loadAddons() }
+    }
+
+    /** Addon URL to why it could not be loaded. */
+    val addonErrors = mutableStateMapOf<String, String>()
+
+    fun loadAddons() { store.data.value.addons.forEach { u -> scope.launch(Dispatchers.IO) { loadAddon(u) } } }
+
+    /** Fetches the manifest and registers the addon; false (with [addonErrors] set) when that fails. */
+    fun loadAddon(url: String): Boolean = runCatching {
+        val manifest = String(repositories.fetchRaw(url), Charsets.UTF_8)
+        StremioAddon.register(StremioAddon(url, manifest, repositories::fetchRaw))
+        addonErrors.remove(url)
+        applyInstalled(installed)
+    }.onFailure { addonErrors[url] = it.message ?: it.javaClass.simpleName }.isSuccess
+
+    fun removeAddon(url: String) {
+        store.removeAddon(url)
+        StremioAddon.unregister(url)
+        addonErrors.remove(url)
+        applyInstalled(installed)
     }
 
     fun loadPluginsBlocking() = applyInstalled(pluginManager.loadAll())

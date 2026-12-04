@@ -58,6 +58,8 @@ data class InstalledFrom(val repo: String, val version: Int)
 data class StoreData(
     val downloads: List<DownloadRecord> = emptyList(),
     val repos: List<String> = emptyList(),
+    /** Stremio addon manifest URLs. */
+    val addons: List<String> = emptyList(),
     val bookmarks: List<Bookmark> = emptyList(),
     val history: List<HistoryEntry> = emptyList(),
     val noticeAccepted: Boolean = false,
@@ -115,6 +117,8 @@ class Store(private val file: File) {
     fun setFilter(key: String, value: String?) = update { it.copy(filters = if (value == null) it.filters - key else it.filters + (key to value)) }
 
     fun addRepo(url: String) = update { if (url in it.repos) it else it.copy(repos = it.repos + url) }
+    fun addAddon(url: String) = update { if (url in it.addons) it else it.copy(addons = it.addons + url) }
+    fun removeAddon(url: String) = update { it.copy(addons = it.addons - url) }
     fun removeRepo(url: String) = update { it.copy(repos = it.repos - url) }
 
     fun toggleBookmark(b: Bookmark) = update { d ->

@@ -43,6 +43,7 @@ private fun runApp() = application {
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) { app.loadPluginsBlocking() }
         app.store.seedDefaultRepos(DEFAULT_REPOS)
+        app.loadAddons()
         app.updates.checkOnStart()
     }
 

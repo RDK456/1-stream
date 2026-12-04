@@ -107,6 +107,10 @@ At start and every 6 hours 1-stream re-reads your repositories and, if a plugin 
 index; then search by name and filter by language and type (adult plugins stay hidden unless you pick NSFW). The Home
 screen has the same language and type filters for your installed providers.
 
+### Stremio addons
+
+Paste a `stremio://...` or `https://.../manifest.json` link under **Plugins** to add an addon. Its catalogs appear on Home and in search. Only direct http(s) streams play; torrent, YouTube and external-page streams are skipped. Addons are plain web APIs, so no addon code runs on your PC.
+
 ### CloudStream repositories and `.cs3` plugins
 
 Paste a `cloudstreamrepo://...` or `https://...repo.json` link under **Plugins** to add it as a repository. 31 well-known
