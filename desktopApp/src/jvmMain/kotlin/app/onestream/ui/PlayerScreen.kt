@@ -143,6 +143,7 @@ private fun Playback(app: AppState, s: Screen.Play, windowState: WindowState, pl
     var volume by remember { mutableStateOf(100f) }
     var panelOpen by remember { mutableStateOf(false) }
     var helpOpen by remember { mutableStateOf(false) }
+    var stats by remember { mutableStateOf<String?>(null) }
     var toast by remember { mutableStateOf<String?>(null) }
     var toastUntil by remember { mutableStateOf(0L) }
     var quality by remember(s) { mutableStateOf("Auto") }
@@ -340,6 +341,7 @@ private fun Playback(app: AppState, s: Screen.Play, windowState: WindowState, pl
                     Key.A -> { cycle(player.audioTracks(), player.audioTrack(), "Audio") { player.setAudioTrack(it) }; true }
                     Key.MoveHome -> { player.seekTo(0); say("Start"); true }
                     Key.P -> { panelOpen = !panelOpen; true }
+                    Key.I -> { stats = if (stats == null) "" else null; true }
                     Key.H, Key.Slash, Key.F1 -> { helpOpen = !helpOpen; true }
                     else -> {
                         val d = DIGITS.indexOf(e.key)
@@ -367,7 +369,7 @@ private fun Playback(app: AppState, s: Screen.Play, windowState: WindowState, pl
 
         // Short confirmation of the last keyboard or button action
         if (toast != null && now < toastUntil) Text(
-            toast!!, Modifier.align(Alignment.TopCenter).padding(top = 72.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.7f)).padding(horizontal = 16.dp, vertical = 8.dp),
+            toast!!, Modifier.align(Alignment.TopCenter).padding(top = 72.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.7f)).padding(horizontal = 16.dp, vertical = 8.dp),
             color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 18.sp,
         )
 
@@ -421,7 +423,7 @@ private fun Playback(app: AppState, s: Screen.Play, windowState: WindowState, pl
                         )
                         if (player.rate != 1f) Text(
                             player.rate.toString().removeSuffix(".0") + "×", color = Color.White, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clip(RoundedCornerShape(4.dp)).clickable { player.changeSpeed(1f); say("Speed normal") }.pointerHoverIcon(PointerIcon.Hand).padding(8.dp),
+                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { player.changeSpeed(1f); say("Speed normal") }.pointerHoverIcon(PointerIcon.Hand).padding(8.dp),
                         )
                         IconBtn({ panelOpen = !panelOpen }, 44.dp) { Glyph(IconKind.Settings, if (panelOpen) Brand.Accent else Color.White, 28.dp) }
                         IconBtn(::fullscreen, 44.dp) { Glyph(if (app.fullscreen) IconKind.FullscreenExit else IconKind.Fullscreen, Color.White, 28.dp) }
@@ -456,6 +458,15 @@ private fun Playback(app: AppState, s: Screen.Play, windowState: WindowState, pl
         }
 
         if (helpOpen) ShortcutHelp(Modifier.align(Alignment.Center)) { helpOpen = false }
+        stats?.let { t ->
+            LaunchedEffect(Unit) {
+                while (true) {
+                    stats = listOf(player.videoSize(), "${player.rate}×", "volume ${volume.toInt()}%", current?.let { "${it.source} ${if (it.quality > 0) "${it.quality}p" else ""}".trim() }.orEmpty()).filter { it.isNotBlank() }.joinToString("  ·  ").ifEmpty { "…" }
+                    delay(1000)
+                }
+            }
+            Text(t, Modifier.align(Alignment.TopStart).padding(20.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xCC000000)).padding(horizontal = 12.dp, vertical = 8.dp), color = Color.White, style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
 
@@ -557,8 +568,8 @@ private fun SkipPill(text: String, modifier: Modifier, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val hover by src.hoverAmount()
     Row(
-        modifier.clip(RoundedCornerShape(4.dp)).background(Color.Black.copy(alpha = 0.55f + 0.25f * hover))
-            .border(1.dp, Color.White.copy(alpha = 0.7f + 0.3f * hover), RoundedCornerShape(4.dp))
+        modifier.clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = 0.55f + 0.25f * hover))
+            .border(1.dp, Color.White.copy(alpha = 0.7f + 0.3f * hover), RoundedCornerShape(8.dp))
             .clickable(src, null, onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -569,6 +580,7 @@ private fun SkipPill(text: String, modifier: Modifier, onClick: () -> Unit) {
 
 private val SHORTCUTS = listOf(
     "Space / K" to "Play or pause",
+    "I" to "Show playback info",
     "← / J, → / L" to "Back or forward 10 s",
     "Shift + ← / →" to "Back or forward $SKIP_SECONDS s",
     "S" to "Skip $SKIP_SECONDS s",
@@ -589,12 +601,12 @@ private val SHORTCUTS = listOf(
 @Composable
 private fun ShortcutHelp(modifier: Modifier, onClose: () -> Unit) {
     Column(
-        modifier.width(380.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xF2181818)).border(1.dp, Brand.Line, RoundedCornerShape(8.dp)).padding(20.dp),
+        modifier.width(380.dp).clip(RoundedCornerShape(14.dp)).background(Color(0xF2181818)).border(1.dp, Brand.Line, RoundedCornerShape(14.dp)).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Keyboard shortcuts", Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            Text("✕", Modifier.clip(RoundedCornerShape(4.dp)).clickable(onClick = onClose).pointerHoverIcon(PointerIcon.Hand).padding(8.dp), color = Brand.Muted)
+            Text("✕", Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClose).pointerHoverIcon(PointerIcon.Hand).padding(8.dp), color = Brand.Muted)
         }
         SHORTCUTS.forEach { (k, d) ->
             Row(verticalAlignment = Alignment.CenterVertically) {

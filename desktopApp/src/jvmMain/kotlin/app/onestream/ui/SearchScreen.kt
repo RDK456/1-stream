@@ -349,7 +349,7 @@ private fun PosterShelf(title: String, tag: String?, onAll: (() -> Unit)? = null
             if (tag != null) Text(tag, Modifier.padding(start = 10.dp, bottom = 2.dp), color = Brand.Muted, style = MaterialTheme.typography.labelMedium, maxLines = 1)
             Spacer(Modifier.weight(1f))
             if (onAll != null) Text(
-                "Show all", Modifier.clip(RoundedCornerShape(4.dp)).clickable(onClick = onAll).pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 8.dp, vertical = 4.dp),
+                "Show all", Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAll).pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 8.dp, vertical = 4.dp),
                 color = Brand.Muted, style = MaterialTheme.typography.labelLarge, maxLines = 1,
             )
         }

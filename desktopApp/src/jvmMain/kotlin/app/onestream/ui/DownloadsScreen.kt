@@ -115,7 +115,7 @@ private fun DeleteChoice(r: DownloadRecord, app: AppState, onClose: () -> Unit) 
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onClose,
         containerColor = Brand.Panel,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
         title = { Text("Delete \"${r.title}\"?", fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = { Text("Remove it from this list only, or delete the video file from your computer as well.", color = Brand.Muted) },
         confirmButton = { GradientButton("Delete file too", { filesOf(File(r.path)).forEach { it.delete() }; app.store.removeDownload(r.id); onClose() }) },

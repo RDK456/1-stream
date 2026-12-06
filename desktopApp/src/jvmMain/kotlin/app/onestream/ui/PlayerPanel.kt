@@ -69,7 +69,7 @@ fun PlayerPanel(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Playback settings", Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            Glyph(IconKind.Close, Brand.Muted, 20.dp, Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClose).pointerHoverIcon(PointerIcon.Hand))
+            Glyph(IconKind.Close, Brand.Muted, 20.dp, Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClose).pointerHoverIcon(PointerIcon.Hand))
         }
 
         Section("Speed") {
@@ -102,6 +102,12 @@ fun PlayerPanel(
             subs.forEach { f -> Option(f.lang, external == f.url) { player.addSubtitle(f.url) } }
             if (embedded.none { it.id != -1 } && subs.isEmpty()) Text("This title has no subtitles", color = Brand.Muted)
             DelayRow("Subtitle delay", player.subtitleDelayMs) { player.setSubtitleDelay(it) }
+            GhostButton("Open subtitle file…", {
+                val d = java.awt.FileDialog(null as java.awt.Frame?, "Subtitle file", java.awt.FileDialog.LOAD)
+                d.setFilenameFilter { _, n -> n.substringAfterLast('.').lowercase() in setOf("srt", "vtt", "ass", "ssa", "sub") }
+                d.isVisible = true
+                d.file?.let { player.addSubtitle(java.io.File(d.directory, it).toURI().toString()) }
+            })
             SubtitleFinder(subQuery, onFound)
         }
 
@@ -138,7 +144,7 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 @Composable
 private fun Option(text: String, selected: Boolean, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).clickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 4.dp, vertical = 7.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 4.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(if (selected) "✓" else "", Modifier.width(24.dp), color = Brand.Accent, fontWeight = FontWeight.Bold)

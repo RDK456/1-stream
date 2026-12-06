@@ -64,7 +64,7 @@ fun LibraryScreen(app: AppState) {
             Box {
                 PosterCard(
                     b.name, b.posterUrl, subtitle = b.apiName, index = i,
-                    modifier = if (on) Modifier.border(2.dp, Brand.Accent, RoundedCornerShape(6.dp)) else Modifier,
+                    modifier = if (on) Modifier.border(2.dp, Brand.Accent, RoundedCornerShape(10.dp)) else Modifier,
                 ) {
                     if (editing) selected = if (on) selected - key(b) else selected + key(b)
                     else app.push(Screen.Details(b.apiName, b.url))

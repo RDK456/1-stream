@@ -61,13 +61,13 @@ fun DownloadDialog(app: AppState, s: Screen.Details, item: PlayItem, title: Stri
     AlertDialog(
         onDismissRequest = onClose,
         containerColor = Brand.Panel,
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(14.dp),
         title = { Text("Download · $title", fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 options.forEach { l ->
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Brand.PanelHi).border(1.dp, Brand.Line, RoundedCornerShape(6.dp))
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Brand.PanelHi).border(1.dp, Brand.Line, RoundedCornerShape(10.dp))
                             .clickable {
                                 app.downloader.start(title, l, subs.toList())
                                 onClose()

@@ -257,6 +257,9 @@ class VideoPlayer {
         player.subpictures().setTrack(id)
         tracksVersion++
     }
+    /** Picture size of the current video, e.g. 1920×1080; empty before the first frame. */
+    fun videoSize(): String = runCatching { player.video().videoDimension()?.let { "${it.width}×${it.height}" } }.getOrNull().orEmpty()
+
     fun addSubtitle(url: String) {
         subChosen = true; externalSub = url; externalApplied = true
         player.subpictures().setSubTitleUri(url)

@@ -20,6 +20,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -128,12 +129,11 @@ private fun Content(app: AppState, windowState: WindowState, noticeAccepted: Boo
                                     Tab.About -> AboutScreen(app)
                                 }
                             }
-                            if (!compact) Box(Modifier.align(Alignment.TopEnd).padding(12.dp)) { UpdateBits(app) }
-                        }
+                                        }
                     }
-                    // Wide windows: icon rail on the left like Anilili; narrow ones keep the top bar
+                    // Wide windows: pill navigation on top; narrow ones keep the icon top bar
                     if (compact) Column(Modifier.fillMaxSize()) { TopBar(app); body(Modifier.weight(1f).fillMaxWidth()) }
-                    else Row(Modifier.fillMaxSize()) { Rail(app); body(Modifier.weight(1f).fillMaxHeight()) }
+                    else Column(Modifier.fillMaxSize()) { TopNav(app); body(Modifier.weight(1f).fillMaxWidth()) }
                 }
             }
         }
@@ -142,7 +142,7 @@ private fun Content(app: AppState, windowState: WindowState, noticeAccepted: Boo
             AlertDialog(
                 onDismissRequest = { app.confirmClose = false },
                 containerColor = Brand.Panel,
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(14.dp),
                 title = { Text("Quit 1-stream?", fontWeight = FontWeight.SemiBold) },
                 text = {
                     Text(
@@ -159,7 +159,7 @@ private fun Content(app: AppState, windowState: WindowState, noticeAccepted: Boo
             AlertDialog(
                 onDismissRequest = {},
                 containerColor = Brand.Panel,
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(14.dp),
                 title = { Text("Before you start", fontWeight = FontWeight.SemiBold) },
                 text = {
                     Text(
@@ -206,7 +206,7 @@ private fun UpdateBits(app: AppState) {
         if (update != null) {
             Text(
                 update, color = Brand.Ink, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Brand.Signal)
+                modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(Brand.Signal)
                     .clickable { app.updates.updateNow() }
                     .pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 14.dp, vertical = 7.dp),
             )
@@ -226,32 +226,49 @@ private fun Tab.icon() = when (this) {
     Tab.About -> IconKind.Settings
 }
 
-/** Slim icon rail: logo on top, tabs beneath, Settings pinned to the bottom. */
+/** Wide windows: brand on the left, the tabs as one pill in the middle, update controls on the right. */
 @Composable
-private fun Rail(app: AppState) {
-    val src = remember { MutableInteractionSource() }
-    val hovered by src.collectIsHoveredAsState()
-    val open by animateFloatAsState(if (hovered) 1f else 0f, Motion.fade(Motion.Ms.fast))
-    // A 72dp slot keeps the page still; the rail itself grows over it on hover
-    Box(Modifier.width(72.dp).fillMaxHeight().zIndex(1f)) {
-    Column(
-        Modifier.fillMaxHeight().requiredWidth((72f + 140f * open).dp).offset { androidx.compose.ui.unit.IntOffset((70.dp * open).roundToPx(), 0) }.hoverable(src).background(Brand.Rail).padding(vertical = 18.dp, horizontal = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        BrandMark(44.dp, Modifier.clip(RoundedCornerShape(10.dp)).clickable { app.tab = Tab.Search }.pointerHoverIcon(PointerIcon.Hand))
-        Spacer(Modifier.height(14.dp))
-        // Search sits first, like Anilili: it opens the Home search bar
-        RailItem(IconKind.Search, "Search", open, app.tab == Tab.Search && app.searchOpen, 0) {
-            if (app.tab == Tab.Search) app.searchOpen = !app.searchOpen else { app.tab = Tab.Search; app.searchOpen = true }
+private fun TopNav(app: AppState) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = LocalSide.current, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            BrandMark(36.dp, Modifier.clip(RoundedCornerShape(10.dp)).clickable { app.tab = Tab.Search }.pointerHoverIcon(PointerIcon.Hand))
+            Text(APP_NAME, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         }
-        Tab.entries.filter { it != Tab.About }.forEach { t ->
-            RailItem(t.icon(), t.label, open, app.tab == t && !(t == Tab.Search && app.searchOpen), if (t == Tab.Downloads) app.downloader.jobs.size else 0) {
-                app.tab = t; if (t == Tab.Search) app.searchOpen = false
+        Row(
+            Modifier.clip(RoundedCornerShape(50)).background(Brand.Panel).border(1.dp, Brand.Line, RoundedCornerShape(50)).padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // Search opens the Home search bar, like the old rail
+            NavPill(IconKind.Search, "Search", app.tab == Tab.Search && app.searchOpen, 0) {
+                if (app.tab == Tab.Search) app.searchOpen = !app.searchOpen else { app.tab = Tab.Search; app.searchOpen = true }
+            }
+            Tab.entries.forEach { t ->
+                NavPill(t.icon(), t.label, app.tab == t && !(t == Tab.Search && app.searchOpen), if (t == Tab.Downloads) app.downloader.jobs.size else 0) {
+                    app.tab = t; if (t == Tab.Search) app.searchOpen = false
+                }
             }
         }
-        Spacer(Modifier.weight(1f))
-        RailItem(Tab.About.icon(), Tab.About.label, open, app.tab == Tab.About, 0) { app.tab = Tab.About }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { UpdateBits(app) }
     }
+}
+
+@Composable
+private fun NavPill(icon: IconKind, label: String, selected: Boolean, badge: Int, onClick: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    val hover by src.hoverAmount()
+    val sel by animateFloatAsState(if (selected) 1f else 0f, Motion.fade(Motion.Ms.fast))
+    val tint = lerp(lerp(Brand.Muted, Brand.Text, hover), Brand.Ink, sel)
+    Row(
+        Modifier.clip(RoundedCornerShape(50)).background(lerp(Color.White.copy(alpha = 0.07f * hover), Brand.Signal, sel))
+            .clickable(src, null, onClick = onClick).pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Glyph(icon, tint, 18.dp)
+        Text(label, color = tint, maxLines = 1, softWrap = false, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.labelLarge)
+        if (badge > 0) Text(
+            "$badge", color = Brand.Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.clip(RoundedCornerShape(50)).background(Brand.Signal).padding(horizontal = 5.dp),
+        )
     }
 }
 
@@ -271,7 +288,7 @@ private fun RailItem(icon: IconKind, label: String, open: Float, selected: Boole
             Glyph(icon, tint, 22.dp)
             if (badge > 0) Text(
                 "$badge", color = Brand.Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.TopEnd).padding(3.dp).clip(RoundedCornerShape(8.dp)).background(Brand.Signal).padding(horizontal = 4.dp),
+                modifier = Modifier.align(Alignment.TopEnd).padding(3.dp).clip(RoundedCornerShape(14.dp)).background(Brand.Signal).padding(horizontal = 4.dp),
             )
         }
         if (label.isNotEmpty()) Text(label, color = tint, maxLines = 1, softWrap = false, fontWeight = FontWeight.Medium, modifier = Modifier.graphicsLayer { alpha = open })

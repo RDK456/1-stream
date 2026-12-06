@@ -237,7 +237,7 @@ private fun DetailsContent(app: AppState, s: Screen.Details, r: LoadResponse) {
                     LazyRow(contentPadding = PaddingValues(horizontal = side, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(cast.take(30)) { a ->
                             Column(Modifier.width(124.dp)) {
-                                Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(6.dp)).background(Brand.PanelHi)) {
+                                Box(Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(10.dp)).background(Brand.PanelHi)) {
                                     a.actor.image?.let { AsyncImage(it, a.actor.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                                 }
                                 Text(a.actor.name, Modifier.padding(top = 6.dp), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodySmall)
@@ -266,7 +266,7 @@ private fun EpisodeCard(ep: PlayItem, progress: Float?, onDownload: () -> Unit, 
     ) {
         ep.posterUrl?.let { AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.35f to Color.Black.copy(alpha = 0.35f), 1f to Color.Black.copy(alpha = 0.92f))))
-        Box(Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.55f)).clickable(onClick = onDownload).padding(6.dp)) {
+        Box(Modifier.align(Alignment.TopEnd).padding(8.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.55f)).clickable(onClick = onDownload).padding(6.dp)) {
             Glyph(IconKind.Download, Color.White, 16.dp)
         }
         Column(Modifier.align(Alignment.BottomStart).padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {

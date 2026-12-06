@@ -10,26 +10,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 
-/** "Screening room": blue-black surfaces so artwork supplies the colour, warm gold as the one accent. */
+/** "Ember": warm charcoal surfaces and cream text so artwork supplies the colour, one vermilion accent. */
 object Brand {
     /** The one accent: progress, selection, badges. Text on it is [Ink]. */
-    val Signal = Color(0xFFF0B552)
+    val Signal = Color(0xFFFF5C39)
     val Emerald = Color(0xFF4CCB8A)
-    val Amber = Color(0xFFF0B552)
+    val Amber = Color(0xFFFFB347)
     val Rose = Color(0xFFFF6B6B)
 
     /** App background. */
-    val Ink = Color(0xFF07090D)
-    val Rail = Color(0xFF0A0D12)
+    val Ink = Color(0xFF0C0909)
+    val Rail = Color(0xFF120D0D)
     val Accent = Signal
     /** Cards and dialogs. */
-    val Panel = Color(0xFF12161E)
-    val PanelHi = Color(0xFF1C222D)
+    val Panel = Color(0xFF181212)
+    val PanelHi = Color(0xFF261C1B)
     /** Inset area inside a plate ("well"). */
-    val Well = Color(0xFF0D1117)
-    val Line = Color(0xFF2A313E)
-    val Muted = Color(0xFFA3ABBA)
-    val Text = Color(0xFFF4F5F7)
+    val Well = Color(0xFF110C0C)
+    val Line = Color(0xFF372B2A)
+    val Muted = Color(0xFFB8A9A4)
+    val Text = Color(0xFFFBF4EE)
 
     val Gradient = Brush.linearGradient(listOf(Signal, Signal))
     val GradientH = Brush.horizontalGradient(listOf(Signal, Signal))
@@ -55,9 +55,12 @@ private val scheme = darkColorScheme(
 )
 
 private val type = Typography().run {
+    val serif = androidx.compose.ui.text.font.FontFamily.Serif
     copy(
-        headlineSmall = headlineSmall.copy(letterSpacing = (-0.02).em),
-        titleLarge = titleLarge.copy(letterSpacing = (-0.015).em),
+        displayLarge = displayLarge.copy(fontFamily = serif), displayMedium = displayMedium.copy(fontFamily = serif), displaySmall = displaySmall.copy(fontFamily = serif),
+        headlineLarge = headlineLarge.copy(fontFamily = serif), headlineMedium = headlineMedium.copy(fontFamily = serif),
+        headlineSmall = headlineSmall.copy(fontFamily = serif, letterSpacing = (-0.02).em),
+        titleLarge = titleLarge.copy(fontFamily = serif, letterSpacing = (-0.015).em),
         titleMedium = titleMedium.copy(letterSpacing = (-0.005).em),
     )
 }

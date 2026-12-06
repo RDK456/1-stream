@@ -92,7 +92,7 @@ fun HomeSkeleton(posterW: Dp, hero: Boolean = true) {
         if (hero) Box(Modifier.fillMaxWidth().height(300.dp).shimmer())
         repeat(2) {
             Column(Modifier.padding(top = 18.dp)) {
-                Box(Modifier.padding(start = side).width(170.dp).height(20.dp).clip(RoundedCornerShape(4.dp)).shimmer())
+                Box(Modifier.padding(start = side).width(170.dp).height(20.dp).clip(RoundedCornerShape(8.dp)).shimmer())
                 LazyRow(Modifier.padding(top = 14.dp), contentPadding = PaddingValues(horizontal = side), horizontalArrangement = Arrangement.spacedBy(8.dp), userScrollEnabled = false) {
                     items(10) { Box(Modifier.width(posterW).aspectRatio(2f / 3f).clip(RoundedCornerShape(14.dp)).shimmer()) }
                 }

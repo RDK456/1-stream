@@ -105,7 +105,7 @@ fun ProgressRing(progress: Float, size: Dp = 44.dp, stroke: Dp = 4.dp, modifier:
 @Composable
 fun PillTabs(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.clip(RoundedCornerShape(4.dp)).background(Brand.Well).padding(3.dp),
+        modifier.clip(RoundedCornerShape(8.dp)).background(Brand.Well).padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         options.forEachIndexed { i, label ->
@@ -163,7 +163,7 @@ fun BrandMark(size: Dp = 36.dp, modifier: Modifier = Modifier) {
     Canvas(modifier.size(size)) {
         val n = this.size.width
         drawRoundRect(Brand.Gradient, cornerRadius = androidx.compose.ui.geometry.CornerRadius(n * 0.24f), size = Size(n, n))
-        val ink = Color(0xFF07090D)
+        val ink = Color(0xFF0C0909)
         drawRoundRect(ink, Offset(n * 0.22f, n * 0.26f), Size(n * 0.085f, n * 0.48f), androidx.compose.ui.geometry.CornerRadius(n * 0.04f))
         val tri = Path().apply {
             moveTo(n * 0.44f, n * 0.30f); lineTo(n * 0.80f, n * 0.50f); lineTo(n * 0.44f, n * 0.70f); close()

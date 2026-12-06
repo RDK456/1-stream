@@ -102,6 +102,6 @@ fun SubtitleFinder(query: SubQuery, onFound: (SubtitleFile) -> Unit) {
 @Composable
 private fun Line(text: String, onClick: () -> Unit) = Text(
     text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick)
+    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick)
         .pointerHoverIcon(PointerIcon.Hand).padding(horizontal = 8.dp, vertical = 8.dp),
 )

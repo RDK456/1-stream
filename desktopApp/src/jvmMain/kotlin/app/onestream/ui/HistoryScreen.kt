@@ -66,7 +66,7 @@ fun HistoryScreen(app: AppState) {
     if (confirmClear) AlertDialog(
         onDismissRequest = { confirmClear = false },
         containerColor = Brand.Panel,
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(14.dp),
         title = { Text("Clear history?", fontWeight = FontWeight.SemiBold) },
         text = { Text("This removes ${items.size} titles from History and forgets where you stopped. Your library is not touched.", color = Brand.Muted) },
         confirmButton = { GradientButton("Clear", { app.store.clearHistory(); confirmClear = false }) },
@@ -79,10 +79,10 @@ private fun HistoryRow(app: AppState, h: HistoryEntry, index: Int) {
     val done = h.durationMs > 0 && h.positionMs >= h.durationMs * 0.9
     val progress = if (h.durationMs > 0) (h.positionMs.toFloat() / h.durationMs).coerceIn(0f, 1f) else 0f
     Row(
-        Modifier.fillMaxWidth().enter(index).clip(RoundedCornerShape(6.dp)).background(Brand.Panel).border(1.dp, Brand.Line, RoundedCornerShape(6.dp)).padding(10.dp),
+        Modifier.fillMaxWidth().enter(index).clip(RoundedCornerShape(10.dp)).background(Brand.Panel).border(1.dp, Brand.Line, RoundedCornerShape(10.dp)).padding(10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(Modifier.size(width = 56.dp, height = 84.dp).clip(RoundedCornerShape(4.dp)).background(Brand.PanelHi), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(width = 56.dp, height = 84.dp).clip(RoundedCornerShape(8.dp)).background(Brand.PanelHi), contentAlignment = Alignment.Center) {
             if (h.posterUrl != null) AsyncImage(h.posterUrl, h.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else Text(h.name.take(1).uppercase(), color = Brand.Accent, fontWeight = FontWeight.Bold)
         }

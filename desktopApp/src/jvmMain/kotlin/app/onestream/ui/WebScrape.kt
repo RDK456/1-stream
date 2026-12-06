@@ -78,7 +78,7 @@ fun ScrapeDialog(app: AppState, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
         containerColor = Brand.Panel,
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(14.dp),
         title = { Text("Open from a web address", fontWeight = FontWeight.SemiBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -89,7 +89,7 @@ fun ScrapeDialog(app: AppState, onClose: () -> Unit) {
                 Column(Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     found?.forEach { m ->
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Brand.PanelHi).border(1.dp, Brand.Line, RoundedCornerShape(6.dp)).padding(12.dp),
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Brand.PanelHi).border(1.dp, Brand.Line, RoundedCornerShape(10.dp)).padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Text(m, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)

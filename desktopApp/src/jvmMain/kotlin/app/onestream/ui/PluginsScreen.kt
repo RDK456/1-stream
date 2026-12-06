@@ -148,8 +148,8 @@ fun PluginsScreen(app: AppState) {
             Plate(Modifier.enter(1), title = "Add a repository") {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(
-                        Modifier.weight(1f).clip(RoundedCornerShape(4.dp)).background(Brand.Ink)
-                            .border(1.dp, if (addError != null) MaterialTheme.colorScheme.error else Brand.Line, RoundedCornerShape(4.dp))
+                        Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(Brand.Ink)
+                            .border(1.dp, if (addError != null) MaterialTheme.colorScheme.error else Brand.Line, RoundedCornerShape(8.dp))
                             .padding(horizontal = 14.dp, vertical = 11.dp),
                     ) {
                         if (newRepo.isEmpty()) Text("Repository or Stremio addon manifest.json URL", color = Brand.Muted)
@@ -261,7 +261,7 @@ fun PluginsScreen(app: AppState) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { pending = null },
             containerColor = Brand.Panel,
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(14.dp),
             title = { Text("Install Android plugin?", fontWeight = FontWeight.SemiBold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -327,7 +327,7 @@ private fun PluginRow(p: RepoPlugin, repoName: String?, have: InstalledPlugin?, 
 
 @Composable
 internal fun SearchField(value: String, onChange: (String) -> Unit, hint: String) {
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(Brand.Ink).border(1.dp, Brand.Line, RoundedCornerShape(4.dp)).padding(horizontal = 14.dp, vertical = 11.dp)) {
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Brand.Ink).border(1.dp, Brand.Line, RoundedCornerShape(8.dp)).padding(horizontal = 14.dp, vertical = 11.dp)) {
         if (value.isEmpty()) Text(hint, color = Brand.Muted)
         BasicTextField(
             value, onChange, Modifier.fillMaxWidth(), singleLine = true,
