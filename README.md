@@ -111,9 +111,13 @@ screen has the same language and type filters for your installed providers.
 
 **Settings** has profiles (separate library and history) and save/restore of a backup file. Restoring never approves plugins or changes the update feed.
 
+### Sites with a browser check
+
+When a site answers with a Cloudflare check, **About → Site checks** lists it. Pass the check in your own browser, paste the `cf_clearance` cookie and your browser's User-Agent there, and 1-stream sends them with requests to that site. The app does not solve the check itself.
+
 ### Stremio addons
 
-Paste a `stremio://...` or `https://.../manifest.json` link under **Plugins** to add an addon. Its catalogs appear on Home and in search. Subtitle addons (such as OpenSubtitles) apply to titles opened from Stremio catalogs. Only direct http(s) streams play; torrent, YouTube and external-page streams are skipped. Addons are plain web APIs, so no addon code runs on your PC.
+Paste a `stremio://...` or `https://.../manifest.json` link under **Plugins** to add an addon. Its catalogs appear on Home and in search. Subtitle addons (such as OpenSubtitles) apply to titles opened from Stremio catalogs. Web streams play directly; torrent streams are fetched in order by a built-in torrent engine and played from a local loopback address (web streams are tried first, torrents are listed as `(torrent)`, and their files are deleted when you leave the player). YouTube and external-page streams are skipped. Addons are plain web APIs, so no addon code runs on your PC.
 
 ### CloudStream repositories and `.cs3` plugins
 

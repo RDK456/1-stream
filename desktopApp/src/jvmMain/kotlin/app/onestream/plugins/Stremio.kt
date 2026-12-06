@@ -28,7 +28,7 @@ private fun tvType(type: String) = when (type) {
 /**
  * Wraps one Stremio addon (HTTP + JSON, no code is downloaded or run) as a provider.
  * [url] is the manifest URL; [fetch] must enforce HTTPS.
- * Torrent (`infoHash`), YouTube and external-page streams are skipped: only direct http(s) video plays.
+ * Torrent streams (`infoHash`) become magnet links played by Torrents; YouTube and external-page streams are skipped.
  */
 class StremioAddon(val url: String, manifestJson: String, private val fetch: (String) -> ByteArray) : MainAPI() {
     private val base = url.substringBefore("/manifest.json").trimEnd('/')
@@ -153,9 +153,16 @@ class StremioAddon(val url: String, manifestJson: String, private val fetch: (St
 
     private suspend fun streams(type: String, id: String): List<ExtractorLink> =
         json("stream/${enc(type)}/${enc(id)}.json").objects("streams").mapNotNull { s ->
+            val label = listOfNotNull(s.str("name"), s.str("title") ?: s.str("description")).joinToString(" ").replace('\n', ' ').ifBlank { name }
+            s.str("infoHash")?.takeIf { Regex("[0-9a-fA-F]{40}").matches(it) }?.let { hash ->
+                val trackers = strings(s.arr("sources")).filter { it.startsWith("tracker:") }.map { it.removePrefix("tracker:") }
+                    .filter { Regex("(udp|https?)://.+", RegexOption.IGNORE_CASE).matches(it) }.joinToString("") { "&tr=${enc(it)}" }
+                val pick = (s["fileIdx"] as? JsonPrimitive)?.intOrNull?.let { "&so=$it" }.orEmpty()
+                val q = Regex("(2160|1440|1080|720|480|360)p").find(label)?.groupValues?.get(1)?.toInt()
+                return@mapNotNull newExtractorLink(name, "$label (torrent)", "magnet:?xt=urn:btih:$hash&dn=${enc(label)}$trackers$pick", ExtractorLinkType.MAGNET) { if (q != null) quality = q }
+            }
             // Only web URLs reach the player: an addon must not be able to point it at local files or other protocols
             val link = s.str("url")?.takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) } ?: return@mapNotNull null
-            val label = listOfNotNull(s.str("name"), s.str("title") ?: s.str("description")).joinToString(" ").replace('\n', ' ').ifBlank { name }
             val sent = s.obj("behaviorHints")?.obj("proxyHeaders")?.obj("request")
                 ?.mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.let { k to it } }?.toMap().orEmpty()
             newExtractorLink(name, label, link, if (".m3u8" in link) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO) {

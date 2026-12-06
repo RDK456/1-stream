@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowState
 import app.onestream.AppState
+import app.onestream.player.Torrents
 import app.onestream.HistoryEntry
 import app.onestream.Screen
 import app.onestream.download.Downloader
@@ -170,7 +171,13 @@ private fun Playback(app: AppState, s: Screen.Play, windowState: WindowState, pl
 
     fun start(link: ExtractorLink, from: Long) {
         current = link; quality = "Auto"
-        player.play(Media(link.url, link.referer, link.userAgent()), from)
+        if (!Torrents.isMagnet(link.url)) { player.play(Media(link.url, link.referer, link.userAgent()), from); return }
+        // A torrent first has to find peers and buffer; the player gets its local address once that is done
+        app.scope.launch(Dispatchers.IO) {
+            runCatching { Torrents.open(link.url) { say(it) } }
+                .onSuccess { if (current === link) player.play(Media(it, "", null), from) }
+                .onFailure { failure = it.message ?: it.javaClass.simpleName }
+        }
     }
 
     fun pickQuality(q: String) {
@@ -205,7 +212,7 @@ private fun Playback(app: AppState, s: Screen.Play, windowState: WindowState, pl
     }
 
     DisposableEffect(s) {
-        onDispose { save(); player.release() }
+        onDispose { save(); player.release(); Torrents.stop() }
     }
 
     LaunchedEffect(s) {
@@ -225,7 +232,8 @@ private fun Playback(app: AppState, s: Screen.Play, windowState: WindowState, pl
         // Give slower sources a moment to report in, then take the best quality
         snapshotFlow { links.size }.first { it > 0 }
         delay(1500)
-        if (current == null) start(links.maxByOrNull { it.quality } ?: links.first(), s.startMs)
+        // A torrent needs peers and a buffer, so web streams are tried first
+        if (current == null) start(links.filter { !Torrents.isMagnet(it.url) }.ifEmpty { links.toList() }.maxByOrNull { it.quality }!!, s.startMs)
         finder.join()
     }
 

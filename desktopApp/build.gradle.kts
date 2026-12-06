@@ -23,6 +23,10 @@ kotlin {
             implementation(libs.kotlinx.collections.immutable)
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.vlcj)
+            implementation("com.frostwire:jlibtorrent:1.2.0.18") // torrent engine for magnet streams
+            implementation("com.frostwire:jlibtorrent-windows:1.2.0.18")
+            implementation(libs.nicehttp)
+            implementation("com.squareup.okhttp3:okhttp:4.12.0") // the interceptor that sends a pasted browser-check cookie
             implementation("de.femtopedia.dex2jar:dex-translator:2.4.38") // converts Android .cs3 plugins (dex) to jars
             implementation(compose.desktop.currentOs) {
                 // compose.desktop.currentOs imports the wrong material 2, so we exclude it
@@ -71,7 +75,7 @@ compose.desktop {
             vendor = "1-stream"
             // Bundles VLC: appResources/windows-x64/vlc (see scripts/fetch-vlc.ps1)
             appResourcesRootDir.set(project.layout.projectDirectory.dir("appResources"))
-            modules("java.net.http", "jdk.unsupported", "java.naming", "java.sql", "jdk.crypto.ec", "jdk.zipfs")
+            modules("java.net.http", "jdk.unsupported", "java.naming", "java.sql", "jdk.crypto.ec", "jdk.zipfs", "jdk.httpserver")
 
             val iconsRoot = project.file("src/desktop-icons")
             windows {

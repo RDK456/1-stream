@@ -27,6 +27,8 @@ import app.onestream.APP_NAME
 import app.onestream.APP_VERSION
 import app.onestream.AppPaths
 import app.onestream.AppState
+import app.onestream.SiteCheckData
+import app.onestream.plugins.SiteCheck
 import app.onestream.update.Staged
 import app.onestream.update.UpdateStatus
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -94,6 +96,35 @@ fun AboutScreen(app: AppState) {
                 })
             }
             note?.let { Text(it, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall) }
+        }
+        val blocked by app.siteCheck.blocked.collectAsState()
+        if (blocked.isNotEmpty() || data.siteChecks.isNotEmpty()) Plate(Modifier.enter(2), title = "Site checks") {
+            Text(
+                "Some sites ask for a browser check (Cloudflare). Open the site in your browser, pass the check, then paste its cf_clearance cookie " +
+                    "and your browser's User-Agent here. Cookies expire, so repeat when the site blocks again.",
+                color = Brand.Muted, style = MaterialTheme.typography.bodySmall,
+            )
+            (blocked + data.siteChecks.keys).sorted().forEach { host ->
+                var cookie by remember { mutableStateOf("") }
+                var ua by remember { mutableStateOf(data.siteChecks[host]?.userAgent.orEmpty()) }
+                var bad by remember { mutableStateOf(false) }
+                Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(host + if (host in blocked) " needs a check" else " (cookie saved)", Modifier.weight(1f), fontWeight = FontWeight.Medium)
+                        GhostButton("Open site", { runCatching { java.awt.Desktop.getDesktop().browse(java.net.URI("https://$host/")) } })
+                        if (host in data.siteChecks) GhostButton("Forget", { app.store.setSiteCheck(host, null) })
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) { SearchField(cookie, { cookie = it; bad = false }, "cf_clearance value") }
+                        Box(Modifier.weight(1f)) { SearchField(ua, { ua = it }, "Browser User-Agent") }
+                        GradientButton("Save", {
+                            val c = SiteCheck.cookieHeader(cookie)
+                            if (c == null) bad = true else { app.store.setSiteCheck(host, SiteCheckData(c, ua.trim().filter { it >= ' ' })); cookie = "" }
+                        })
+                    }
+                    if (bad) Text("Paste the cookie value from your browser.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+            }
         }
         Plate(Modifier.enter(2), title = "Updates") {
             val st = app.updates.status

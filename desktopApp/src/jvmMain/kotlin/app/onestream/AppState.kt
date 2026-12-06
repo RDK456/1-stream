@@ -66,7 +66,10 @@ class AppState(
     val downloader = app.onestream.download.Downloader(scope, store)
     val updates = app.onestream.update.UpdateController.create(scope, store, AppPaths.root)
 
+    val siteCheck = app.onestream.plugins.SiteCheck(store)
+
     init {
+        com.lagradost.cloudstream3.app.baseClient = com.lagradost.cloudstream3.app.baseClient.newBuilder().addInterceptor(siteCheck).build()
         // Lets converted Android plugins (e.g. MegaProvider) read and add repositories
         com.lagradost.cloudstream3.plugins.CompatHost.repositories = { store.data.value.repos }
         com.lagradost.cloudstream3.plugins.CompatHost.addRepository = { raw ->

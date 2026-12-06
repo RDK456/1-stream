@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import app.onestream.player.Torrents
 import app.onestream.player.WinFullscreen
 import app.onestream.plugins.DEFAULT_PLUGIN_REPOS
 import app.onestream.plugins.DEFAULT_REPOS
@@ -43,6 +44,7 @@ private fun runApp() = application {
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) { app.loadPluginsBlocking() }
         app.store.seedDefaultRepos(DEFAULT_REPOS)
+        Torrents.clean()
         app.loadAddons()
         app.updates.checkOnStart()
     }

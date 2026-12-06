@@ -58,6 +58,10 @@ data class InstalledFrom(val repo: String, val version: Int)
 @Serializable
 data class ProfileData(val bookmarks: List<Bookmark> = emptyList(), val history: List<HistoryEntry> = emptyList())
 
+/** Cookie (and the browser's User-Agent it was issued to) the user pasted after passing a site's browser check. */
+@Serializable
+data class SiteCheckData(val cookie: String, val userAgent: String = "")
+
 const val DEFAULT_PROFILE = "Main"
 
 @Serializable
@@ -89,6 +93,8 @@ data class StoreData(
     val approvedPlugins: Map<String, String> = emptyMap(),
     /** Chosen language and type filters on Home and in Discover plugins ("homeLang", "homeType", "discLang", "discType"); a missing key means All. */
     val filters: Map<String, String> = emptyMap(),
+    /** Host to the cookie that passes its browser check. Never restored from a backup. */
+    val siteChecks: Map<String, SiteCheckData> = emptyMap(),
 )
 
 /** One JSON file, rewritten on every change. Fine for the data volumes involved. */
@@ -121,6 +127,8 @@ class Store(private val file: File) {
 
     fun approvePlugin(jarName: String, sha256: String) = update { it.copy(approvedPlugins = it.approvedPlugins + (jarName to sha256)) }
     fun isApproved(jar: File) = _data.value.approvedPlugins[jar.name]?.equals(app.onestream.update.Updater.sha256(jar), ignoreCase = true) == true
+
+    fun setSiteCheck(host: String, c: SiteCheckData?) = update { it.copy(siteChecks = if (c == null) it.siteChecks - host else it.siteChecks + (host to c)) }
 
     fun setFilter(key: String, value: String?) = update { it.copy(filters = if (value == null) it.filters - key else it.filters + (key to value)) }
 
