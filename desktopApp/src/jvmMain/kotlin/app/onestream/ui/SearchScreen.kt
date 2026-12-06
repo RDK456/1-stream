@@ -317,7 +317,11 @@ private fun Browse(app: AppState, providers: List<MainAPI>, typeOk: (com.lagrado
             }
             when {
                 list.isEmpty() && !feed.exhausted -> item { HomeSkeleton(posterW, hero = resume.isEmpty() && data.bookmarks.isEmpty()) }
-                list.isEmpty() -> item { Message("Nothing to show", modifier = Modifier.fillMaxWidth().height(240.dp)) }
+                list.isEmpty() -> item {
+                    val m = Modifier.fillMaxWidth().height(240.dp)
+                    if (apis.none { it.hasMainPage }) Message("No sources yet", "Install a plugin or add a Stremio addon in Plugins to fill Home. Type a title above to search.", modifier = m)
+                    else Message("Your sources returned nothing", "Their sites may be down or blocked. Try again later, or add another plugin. You can still search above.", modifier = m)
+                }
                 else -> {
                     items(list, key = { it.id }) { row ->
                         PosterShelf(row.name, row.provider.takeIf { apis.size > 1 }, { app.push(Screen.Shelf(row.name, row.list)) }) {

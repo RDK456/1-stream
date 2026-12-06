@@ -69,6 +69,9 @@ object Cs3 {
         } finally { tmp.deleteRecursively() }
     }
 
+    /** App classes plugins only use for UI (toasts, the current Activity); they get the same do-nothing stubs as Android classes. */
+    private val STUBBED = setOf("com/lagradost/cloudstream3/CommonActivity")
+
     private val classExists = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
 
     /**
@@ -94,7 +97,7 @@ object Cs3 {
                 }
             }
             val loader = Cs3::class.java.classLoader
-            val missing = refs.filter { it.startsWith("com/lagradost/") && it !in have }.sorted().firstOrNull { n ->
+            val missing = refs.filter { it.startsWith("com/lagradost/") && it !in have && it !in STUBBED }.sorted().firstOrNull { n ->
                 !classExists.getOrPut(n) { try { Class.forName(n.replace('/', '.'), false, loader); true } catch (_: Throwable) { false } }
             }
             return missing?.let { "Needs ${it.substringAfterLast('/')}, which only exists in the Android app" }
@@ -111,7 +114,7 @@ object Cs3 {
         val stubs = LinkedHashMap<String, Stub>()
         val own = entries.keys
         fun stub(o: String): Stub? =
-            if ((o.startsWith("android/") || o.startsWith("androidx/")) && "$o.class" !in own && Cs3::class.java.classLoader.getResource("$o.class") == null) stubs.getOrPut(o) { Stub() } else null
+            if ((o.startsWith("android/") || o.startsWith("androidx/") || o in STUBBED) && "$o.class" !in own && Cs3::class.java.classLoader.getResource("$o.class") == null) stubs.getOrPut(o) { Stub() } else null
         for ((path, bytes) in entries.toList()) {
             if (!path.endsWith(".class")) continue
             val n = ClassNode().also { ClassReader(bytes).accept(it, 0) }
@@ -128,6 +131,16 @@ object Cs3 {
             val cw = ClassWriter(ClassWriter.COMPUTE_MAXS)
             cw.visit(Opcodes.V1_5, Opcodes.ACC_PUBLIC or if (s.iface) Opcodes.ACC_INTERFACE or Opcodes.ACC_ABSTRACT else 0, name, null, "java/lang/Object", null)
             for ((f, d, st) in s.fields) cw.visitField(Opcodes.ACC_PUBLIC or if (st) Opcodes.ACC_STATIC else 0, f, d, null, null).visitEnd()
+            if (!s.iface) {
+                // A Kotlin `object` is reached through its INSTANCE field, which has to hold an instance
+                if (s.methods.none { it.first == "<init>" }) cw.visitMethod(Opcodes.ACC_PUBLIC, "<init>", "()V", null, null).apply {
+                    visitCode(); visitVarInsn(Opcodes.ALOAD, 0); visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false); visitInsn(Opcodes.RETURN); visitMaxs(0, 0); visitEnd()
+                }
+                if (s.fields.any { it.first == "INSTANCE" && it.second == "L$name;" && it.third }) cw.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null).apply {
+                    visitCode(); visitTypeInsn(Opcodes.NEW, name); visitInsn(Opcodes.DUP); visitMethodInsn(Opcodes.INVOKESPECIAL, name, "<init>", "()V", false)
+                    visitFieldInsn(Opcodes.PUTSTATIC, name, "INSTANCE", "L$name;"); visitInsn(Opcodes.RETURN); visitMaxs(0, 0); visitEnd()
+                }
+            }
             for ((m, d, st) in s.methods) {
                 if (s.iface) { if (!st && m != "<init>") cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT, m, d, null, null).visitEnd(); continue }
                 val mv = cw.visitMethod(Opcodes.ACC_PUBLIC or if (st) Opcodes.ACC_STATIC else 0, m, d, null, null)

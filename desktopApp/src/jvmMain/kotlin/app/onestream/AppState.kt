@@ -31,7 +31,7 @@ enum class Tab(val label: String, val glyph: String) {
 class ScanState(val phase: String, val done: Int, val total: Int)
 
 /** Bump when the Android shim improves so earlier "cannot run" verdicts are checked again. */
-private const val COMPAT_REV = 1
+private const val COMPAT_REV = 2
 fun compatKey(p: RepoPlugin) = "${p.internalName}@${p.version}@$COMPAT_REV"
 
 sealed interface Screen {
@@ -215,7 +215,8 @@ class AppState(
                 val index = runCatching { repositories.fetchIndex(repoUrl) }.getOrNull() ?: continue
                 repoIndexes[repoUrl] = Result.success(index)
                 val handled = store.data.value.defaultInstalled.toSet()
-                val todo = index.plugins.filter { "$repoUrl|${it.internalName}" !in handled }
+                // A plugin skipped as Android-only is looked at again once the compatibility rules changed (its verdict is then unknown)
+                val todo = index.plugins.filter { "$repoUrl|${it.internalName}" !in handled || (it.android && compat[compatKey(it)] == null && installed.none { i -> i.file.name == it.internalName + ".jar" }) }
                 todo.forEachIndexed { i, p ->
                     defaultInstall = ScanState("Installing plugins", i, todo.size)
                     if (installOne(repoUrl, p)) store.markDefaultInstalled(listOf("$repoUrl|${p.internalName}"))
@@ -325,7 +326,10 @@ class AppState(
         } catch (e: app.onestream.plugins.RepoException) {
             return false // could not reach it or the hash did not match: try again next start
         } catch (e: Exception) {
-            return true // converting or loading failed for this plugin itself; trying again would fail the same way
+            // converting or loading failed for this plugin itself; trying again would fail the same way, so the verdict is kept
+            val why = "Could not load: ${e.message ?: e.javaClass.simpleName}".take(160)
+            compat[compatKey(p)] = why; store.mergeCompat(mapOf(compatKey(p) to why))
+            return true
         }
     }
 
